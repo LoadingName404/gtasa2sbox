@@ -1,0 +1,53 @@
+# 02 · Mapa
+
+**Objetivo de la categoría (primer hito del proyecto):** San Andreas como **mapa de Sandbox** jugable y en buen
+estado, sin IA, tráfico ni vehículos. No es "jugar GTA SA": es un mapa para jugar Sandbox. "Jugable y en buen
+estado" quiere decir:
+
+- Sandbox puede elegir la escena y el jugador aparece en el mapa.
+- Se camina por todo el estado sin caer, sin huecos ni modelos sin textura, con la colisión y las superficies del
+  juego.
+- Streaming y LOD como el juego, sin tirones grandes (criterio de la 02k).
+- Hora del día, clima, cielo, niebla, agua, luces nocturnas e interiores como en el GTA SA original.
+
+Un chat por subtarea. **Este chat general** (el que creó la carpeta) coordina: reparte, revisa lo que entregan y
+mantiene este README. Para empezar una: *"lee tareas/02_mapa/02X_xxx.md y empieza"*.
+
+## Regla de la categoría
+Comportamiento 1:1 con el juego (qué se carga, cuándo, a qué distancia, con qué luz) portado de gta-reversed y reVC.
+Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda mejora o aproximación se marca
+`APROXIMACIÓN:` y se consulta si cambia lo que se ve al jugar.
+
+## Subtareas
+
+| Subtarea | Tema | Modelo / esfuerzo | Depende de | Estado |
+|---|---|---|---|---|
+| [02a](02a_txd.md) | TXD → texturas por `mount://` | sonnet / medium | 01c | Hecha |
+| [02b](02b_dff.md) | DFF → modelos + conversión de ejes | opus / high | 02a | Hecha |
+| [02c](02c_col.md) | COL → colisión + superficies del juego | sonnet / high | 02b | Hecha |
+| [02d](02d_ide_ipl.md) | `gta.dat`, IDE, IPL de texto y binarios, censo del mapa | sonnet / medium | 01c | Hecho |
+| [02e](02e_escena_streaming.md) | Escena de San Andreas, streaming y LOD portados | opus / high | 02b, 02c, 02d | Pendiente |
+| [02f](02f_shader_mundo.md) | Shader del mundo (prelight día/noche, alfa) | opus / high | 02b | Pendiente |
+| [02g](02g_hora_clima_cielo.md) | `timecyc`, hora, clima, cielo, niebla | opus / high | 02f | Pendiente |
+| [02h](02h_agua.md) | Agua (`water.dat`, `CWaterLevel`) | sonnet / high | 02e, 02f | Pendiente |
+| [02i](02i_2dfx_luces.md) | 2DFX: coronas, luces, partículas fijas, `tobj` | sonnet / medium | 02e, 02g | Pendiente |
+| [02j](02j_interiores.md) | Interiores y entradas ENEX | sonnet / medium | 02e | Pendiente |
+| [02k](02k_rendimiento.md) | Rendimiento y distancia de dibujo | opus / high | 02e, 02f | Pendiente |
+| [02l](02l_vegetacion.md) | Hierba y objetos procedurales | sonnet / medium | 02e, 02c | Pendiente |
+| [02m](02m_validacion.md) | Validación del mapa completo por zonas | sonnet / medium | 02e, 02f, 02g, 02h | Pendiente |
+| [02n](02n_tabla_superficies.md) | Tabla superficies del juego → surfaces de s&box | qwen / low (supervisa sonnet) | 02c, 01f | Pendiente |
+
+## Orden sugerido
+1. 02a y 02d en paralelo (solo necesitan el lector IMG de la 01c).
+2. 02b; después 02c y 02f en paralelo.
+3. 02e (aquí el mapa ya se puede caminar), con 02n cuando la 02c tenga la lista de superficies.
+4. 02g; después 02h, 02i, 02j y 02k en paralelo si no tocan los mismos archivos.
+5. 02l como pulido y 02m para cerrar el hito.
+
+## Archivos (quién toca qué)
+- Biblioteca: `src/GtaSaFormats/Formats/` → `Rw/` y `Txd/` (02a), `Dff/` y `GtaSpace.cs` (02b), `Col/` (02c),
+  `Map/` (02d), `Data/` (un archivo por formato de datos: `SurfInfo`, `TimeCyc`, `WaterDat`…).
+- Mount: `sbox/gtasa_mount/Code/` → `Textures/`, `Models/`, `Collision/`, `World/` (02e; las 02i, 02j, 02l en
+  subcarpetas), `Materials/` + `Assets/shaders/` (02f), `Weather/` (02g), `Water/` (02h).
+- Herramienta: `src/GtaSaTool/Program.<Formato>.cs`, uno por subtarea.
+- Documentación: `docs/formatos.md` (formatos) y `docs/mapa.md` (cómo está armado el mapa; lo crea la 02e).

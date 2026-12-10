@@ -1,0 +1,40 @@
+# PLAN
+
+## Objetivo
+
+Mount de GTA SA para s&box que, con el juego instalado (Steam), deja **jugar Sandbox con cosas de GTA SA**: el mapa
+de San Andreas con streaming, hora del día y clima como mapa de Sandbox, y vehículos manejables con su manejo
+portado, peds animados, armas y objetos como entidades del menú de Sandbox.
+
+**Fuera del alcance:** un modo de juego propio o "jugar GTA SA en s&box" (misiones, HUD, policía, economía, tráfico,
+IA de ciudad). Por eso no hay proyecto de juego (`sbox/gtasa`): todo el código va en el mount, que es lo que Sandbox
+carga (`LECCIONES_NFSC.md` §5.3).
+
+## Decisiones
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 2026-12-10 | Instalación de referencia: Steam (AppID 12120). Sin junction de anfitrión. | Está en Steam; `GetFileSystem(12120)` basta. |
+| 2026-12-10 | Código en C# compilado: biblioteca `src/GtaSaFormats` + mount + consola `GtaSaTool`. | Lección de NFSC: un lector por formato, validable sin editor. |
+| 2026-12-10 | **Solo mount para Sandbox**, sin modo de juego ni proyecto de juego. | Decisión del usuario: el objetivo es jugar Sandbox con cosas de GTA SA, no jugar GTA SA. |
+| 2026-12-10 | Primer hito: el mapa jugable, sin IA ni vehículos. Tareas agrupadas por categoría (carpetas) con modelo y esfuerzo en el encabezado. | Pedido del usuario; el proyecto es demasiado grande para una sola carpeta. |
+| 2026-12-10 | Todo desde los datos (`gta.dat`, IDE, IPL, cfg); diseñado como base desde el día 1. | Lección de MW: empezar atado a un modelo costó rehacer. |
+
+**Pendiente de decidir con el usuario:**
+
+- ¿Manejo 1:1 portado de `CAutomobile`/`cHandlingDataMgr` (recomendado) o vehículos de s&box?
+
+## Fases (una categoría de `tareas/` cada una)
+
+1. **Preparación** (`tareas/01_preparacion/`) — referencias, mount visible, lector IMG, Ghidra de `gta_sa.exe`
+   1.0 US, prueba de humo, ejecutor de Qwen. *(en curso)*
+2. **Mapa** (`tareas/02_mapa/`) — **primer hito**: San Andreas jugable y en buen estado en s&box, sin IA ni
+   vehículos (TXD, DFF, COL, IDE/IPL, streaming y LOD, shader, hora y clima, agua, luces, interiores, rendimiento,
+   validación por zonas).
+3. **Vehículos** — `vehicles.ide` + `handling.cfg` + `carcols.dat` → entidades del menú de Sandbox (prefab `item`)
+   manejables con el manejo portado.
+4. **Peds y animación** — esqueleto DFF + IFP; peds como entidades del menú (modelo + animaciones; comportamiento
+   mínimo, sin IA de ciudad).
+5. **Armas, objetos y sonido** — `weapon.dat` y props de las IDE como entidades del menú; SFX de vehículos y armas.
+
+La prueba de humo (01e) crece con cada fase y se corre tras cada update de s&box.

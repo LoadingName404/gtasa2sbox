@@ -1,0 +1,24 @@
+---
+modelo: sonnet
+esfuerzo: medium
+depende: [02e, 02g]
+toca: [sbox/gtasa_mount/Code/World/Effects/]
+---
+> **ALTO:** esta tarea es para **Sonnet** con esfuerzo **medium**. Si tu modelo no es Sonnet, no la ejecutes: díselo
+> al usuario y espera (regla en `tareas/README.md`).
+
+# Tarea 02i: 2DFX, coronas, luces y objetos con hora
+
+## Qué hacer
+1. A partir de los 2DFX que parsea la 02b/02d: luces con corona (faroles, semáforos, neones) con horario y
+   parpadeo, y partículas fijas (humo, fuentes; con `effects.fxp` solo si es simple, si no dejarlo como propuesta).
+2. Coronas como sprites que miran a la cámara (`LECCIONES_NFSMW.md` §5), color y tamaño de los datos, solo de noche
+   según el `timecyc`. Pool de `PointLight` para las más cercanas (decidir con el usuario, por la luz horneada).
+3. `tobj`: objetos que solo existen en ciertas horas (prender/apagar según `CClock`).
+
+## Referencias
+`references/re/gta-reversed/source/game_sa/Fx/`, `Coronas.cpp`, `PointLights.cpp`, `Entity/`, `Models/` (2DFX); nfsc2sbox `WorldEmitters.cs`.
+
+## Estado
+- [ ] Coronas y luces
+- [ ] tobj por hora

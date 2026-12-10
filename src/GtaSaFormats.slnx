@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GtaSaFormats/GtaSaFormats.csproj" />
+  <Project Path="GtaSaTool/GtaSaTool.csproj" />
+</Solution>

@@ -1,0 +1,43 @@
+# Repos y herramientas de la comunidad (cada uno con su propio .git o binarios)
+/references/
+/tools/
+/research/
+
+# Ghidra y decompilado (regenerables; contienen el ejecutable del juego)
+/ghidra/
+/re/
+
+# Salidas de herramientas y datos del juego (nunca se versionan)
+/extracted/
+
+# s&box y .NET
+.sbox/
+obj/
+bin/
+*.user
+.vs/
+*.shader_c
+
+# Python
+__pycache__/
+*.pyc
+
+# Miniaturas que genera el editor desde los assets del juego
+/sbox/*/Mounts/
+
+# Junction a src/GtaSaFormats/Formats (la crea _scripts/link_formats.bat); git la seguiria y duplicaria el codigo
+/sbox/gtasa_mount/Code/Formats
+/_scripts/clone_log.txt
+
+# Ejecutor de Qwen: salidas locales
+/_scripts/qwen/respuestas/
+/_scripts/qwen/reportes/
+
+# Logs de las pruebas por script (rutas y estado del editor local)
+/_scripts/sbox/logs/
+/_scripts/qwen/respuestas/
+/_scripts/qwen/reportes/
+
+# Archivos que genera el editor de s&box con rutas de esta PC
+/sbox/*/Code/*.csproj
+/sbox/*/Code/Properties/

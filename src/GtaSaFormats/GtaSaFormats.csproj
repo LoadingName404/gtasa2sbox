@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+		Biblioteca de formatos de GTA San Andreas. El código vive en Formats/ y se comparte con el mount de s&box
+		(sbox/gtasa_mount/Code/Formats es una junction a esa carpeta). Por eso: nada de unsafe, P/Invoke,
+		System.IO.File, Array.Clone() ni usings implícitos (el mount compila con la lista blanca de s&box).
+	-->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>14</LangVersion>
+		<Nullable>disable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+		<RootNamespace>GtaSa.Formats</RootNamespace>
+		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+	</PropertyGroup>
+
+</Project>
