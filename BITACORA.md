@@ -155,6 +155,24 @@ fundido (en la banda se ve el LOD; sin LOD se dibuja hasta el final); `tobj` fue
 oclusores; invisibles pedidos dentro de 80 m por su colisión y sin `object.dat`; todos los IPL binarios cargados; FOV del
 juego = horizontal 4:3 sacado del vertical de s&box; `acos(w)` recortado.
 
+## Rendimiento, LOD sin huecos y distancia de dibujo (tarea 02k)
+
+Hecho el 2026-12-13 (`docs/mapa.md` § "Tarea 02k"). Distancia de dibujo = **el máximo del menú del juego** (corrección del
+usuario: no más allá): `GtaWorldStreamer.MenuDrawDistance` 1,8 por defecto (el deslizador va de 0,925 a 1,8 y solo escala
+`m_fLODDistMultiplier`; niebla, far clip y los 50 MB de memoria quedan como el juego). Cabe en 50 MB (~1600 modelos, 49 MB).
+LOD sin huecos: `WorldScanner.Scan( …, instanceReady )` separa modelo cargado de objeto listo (un LOD espera al objeto de su
+detalle y al revés) y `HideDelayFrames` 2; `LodWaitsForObject` apagado vuelve a lo de antes. Picos: el DFF, su COL, los vértices
+y las texturas se leen y decodifican en un hilo de trabajo (máx. 4–9 ms de hilo principal por modelo, antes 47), hasta 4
+modelos en vuelo, destrucción con presupuesto. Medido en editor y **cliente** a 7 y 30 m/s: 0 huecos, mediana 13,3 ms, p99
+14–30 ms; quedan 1–7 cuadros de 34–52 ms por tramo de 200 m, casi todos con una recolección gen0 del motor.
+
+APIs mínimas en archivos de otras tareas: `DffModelLoader` (02b) partido en `Geometry` (cualquier hilo) y `Finish` (principal)
+con `LoadAsync` en un hilo de trabajo, y medidas `MainThreadMsMax`/`MainThreadOver8Ms`/`BuiltCount`/`ResetStats`;
+`TxdTextureLoader.PrepareAhead` y texturas preparadas (02a); `TxdIndex.TryGetLocation` (02a). Herramientas:
+`world-stream --menu/--crear/--sin-regla`, `mundo_recorrido.py --menu/--antes/--hasta/--crear-ms/--cliente/--nombre`,
+`lod_hueco_capturas.py`. APROXIMACIONES: el detalle sigue mientras su LOD no está listo (el juego dejaría el hueco); retardo
+de 2 cuadros en vez del cruce con alfa.
+
 ## Luces 2DFX y coronas (tarea 02i)
 
 Detalle en [docs/luces_2dfx.md](docs/luces_2dfx.md). `Light2dLogic` (cuándo prende cada luz 2DFX: horario, destellos, parpadeos) y
@@ -180,6 +198,29 @@ ni peatones de interior ni nombre de zona, casas de robo abiertas, marcador 2D, 
 ## Vegetación procedural (tarea 02l) — HECHA
 
 Detalle en `docs/vegetacion.md`. Biblioteca `Formats/Plants/` (`GtaSaTool plants-census`; 42 superficies de plants.dat = las 42 con ProcPlant). Mount: `Code/World/Plants/` (`GtaPlants` en la escena), `ModelMaterials.ForPlants`. Hierba y objetos procedurales funcionan en Play. APROXIMACIONES: recorte por alfa en vez de mezcla (la variante translúcida no se dibuja con mallas dinámicas) con la luz de superficie levantada hacia 1; 256 triángulos más cercanos; viento a ~6 Hz; sin opciones gráficas (calidad fija Alta). Pendiente: investigar por qué F_TRANSLUCENT no dibuja las mallas dinámicas para mezclar como el juego; matas visibles sobre algunas aceras (triángulos COL de césped bajo el pavimento, a revisar contra el juego).
+
+## Objetos dinámicos y rompibles (tarea 02o)
+
+Hecho el 2026-12-13. Detalle en `docs/objetos.md`; formatos en `docs/formatos.md`. Biblioteca: `Formats/Data/ObjectDat.cs`
+(156 entradas, 869 modelos; validado con `_scripts/objectdat_validate.py` contra el `sscanf` de `msvcrt`: 0 distintos),
+`Formats/Dff/DffBreakable.cs` (264 geometrías; contra DragonFF con `_scripts/breakable_validate.py`: 0 distintas) y
+`Formats/World/DynamicObjects.cs` (reglas portadas de `CPhysical::ApplyCollision`, `CObject::ObjectDamage`/`TryToExplode`/
+`Explode`, `CWeapon`, `CWorld::TriggerExplosionSectorList`, `CPopulation::ManageObject` y `BreakObject_c`). Mount:
+`Code/World/Objects/` (`GtaDynamicObject` = el `CObject`, quieto con la colisión exacta hasta que se suelta y pasa a `Rigidbody`
+con la masa de object.dat y formas convexas del COL; `GtaBreakPieces`; `GtaObjectFx`; `GtaObjectData`). El streamer le pone
+`GtaDynamicObject` a cada instancia con datos (`DynamicObjects`, apagable para comparar). Probado en Play por script
+(`objetos_capturas.py`): coche contra farola → se parte y los pedazos caen y se acuestan; jugador contra caja → se suelta;
+balas contra valla → 29 pedazos; reaparición al alejarse. Local a cada cliente (el mundo del streamer no va por red).
+
+APIs mínimas en archivos de otras tareas: `GtaMap.ReadFile`/`ReadImgEntry` (02e), `GtaWorldLighting.Ambient` (02f),
+`GtaSpaceSbox.SpeedToGta`/`DegreesPerStepToSbox` y `GtaSpace.TimeStepSeconds`, y en `GtaWorldStreamer` (02e/02k) la
+creación del componente, `Entity.Dynamic` (un objeto destrozado no se vuelve a mostrar) y `DynamicObjects`.
+APROXIMACIONES (detalle en `docs/objetos.md`): masa de choque sin brazo de palanca y elasticidad 0; reparto de velocidad 1D
+tras soltar/destrozar; explosiones de Sandbox como granada (300 / 9 m); daño cuerpo a cuerpo de Sandbox; fx con prefabs del
+motor (sin `effects.fxp`); pedazos sin desvanecido, humo ni chispas; destrozo por caras con más de 128 triángulos se agrupa.
+Rendimiento (criterio de la 02k), `mundo_recorrido.py --vel 30` de Grove al centro de LS, misma sesión del editor, con y sin
+`--sin-dinamicos`: mediana 13,3–13,4 ms en los dos; p95 13,8–16,3 con dinámicos frente a 15,6–16,4 sin ellos; 0 huecos; 2–4
+cuadros de más de 34 ms por tramo en los dos. No baja.
 
 ## Referencias (tarea 01)
 
@@ -212,8 +253,9 @@ clases importados: los campos salen como offsets.
 | `GtaSaTool timecyc-sim` | Simula un día con el port (reloj, clima, timecyc, cielo) en una posición | `GtaSaTool timecyc-sim [carpeta] [--clima N] [--pos x,y,z] [--cada minutos]` |
 | `_scripts/sbox/cielo_capturas.py` | Capturas de la 02g en Play (escena de prueba, horas y climas) en `extracted/capturas/02g/` | `python -I _scripts/sbox/cielo_capturas.py [--solo caso]` |
 | `GtaSaTool world-zone` | Escena de San Andreas sin editor (02e): spawn, instancias alrededor, suelo bajo el spawn con los COL | `GtaSaTool world-zone [carpeta] [--radio m] [--cerca m] [--pos x,y]` |
-| `GtaSaTool world-stream` | Simula el streaming y los LOD del juego (02e) en un recorrido: dibujados, LOD, pedidos, memoria, huecos | `GtaSaTool world-stream [carpeta] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov] [--farclip] [--hora] [--cada n]` |
-| `_scripts/sbox/mundo_recorrido.py` | 02e en Play: lleva al jugador de Grove Street al centro de LS y mide cuadro, GPU, objetos, huecos y suelo por tramo; capturas en `extracted/capturas/02e_recorrido/` | `python -I _scripts/sbox/mundo_recorrido.py [--vel m/s] [--tramo m]` |
+| `GtaSaTool world-stream` | Simula el streaming y los LOD del juego (02e, 02k) en un recorrido: dibujados, LOD, pedidos, memoria, huecos; con `--crear n` los objetos se crean con presupuesto | `GtaSaTool world-stream [carpeta] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov] [--farclip] [--hora] [--cada n] [--menu d] [--crear n] [--sin-regla]` |
+| `_scripts/sbox/mundo_recorrido.py` | 02e/02k en Play (o en el cliente con `--cliente`): lleva al jugador de Grove Street al centro de LS (u otro destino) y mide cuadro, GPU, objetos, huecos visibles cada cuadro, modelos armados y su hilo principal, suelo; capturas en `extracted/capturas/<nombre>/` | `python -I _scripts/sbox/mundo_recorrido.py [--vel m/s] [--tramo m] [--menu d] [--antes] [--hasta x,y] [--crear-ms x] [--cliente] [--nombre x]` |
+| `_scripts/sbox/lod_hueco_capturas.py` | 02k en Play: con la creación de objetos congelada, cuenta huecos LOD ↔ detalle y captura el mismo punto antes y después de la regla; en `extracted/capturas/02k_hueco/` | `python -I _scripts/sbox/lod_hueco_capturas.py` |
 | `_scripts/sbox/mapa_capturas.py` | 02e en Play: cambia a la escena como el menú, comprueba que el jugador de Sandbox quedó en el suelo, capturas en `extracted/capturas/02e/` | `python -I _scripts/sbox/mapa_capturas.py [--solo caso] [--hora H]` |
 | `GtaSaTool water-dump` | Lee `water.dat`/`water1.dat`, arma `GameWater`, compara conteos con los arreglos del juego, niveles/olas en puntos y malla del cuadro (02h) | `GtaSaTool water-dump [carpeta] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]` |
 | `_scripts/water_validate.py` | Compara `water-dump --tsv` con una lectura independiente de `water.dat` (polígonos, vértices únicos, flags, olas, orden, cobertura) | `python -I _scripts/water_validate.py` (tras compilar `GtaSaTool` y volcar el tsv) |
@@ -222,6 +264,9 @@ clases importados: los campos salen como offsets.
 | `_scripts/sbox/luces_capturas.py` | 02i en Play: cámara de noche en Grove Street, centro de LS y el Strip, capturas en `extracted/capturas/02i/` y conteo de coronas | `python -I _scripts/sbox/luces_capturas.py [--solo caso] [--hora H] [--brillo f]` |
 | `GtaSaTool enex-census` | Entradas/salidas de los IPL (02j): banderas, pares, destinos sin objetos, áreas con instancias y costo del `WorldLayout` de un interior | `GtaSaTool enex-census [carpeta] [--lista]` |
 | `_scripts/sbox/interiores_capturas.py` | 02j en Play: entra y sale por varias entradas con el jugador de Sandbox y por pisar la puerta; capturas en `extracted/capturas/02j/` | `python -I _scripts/sbox/interiores_capturas.py [--solo caso\|pisar] [--hora H]` |
+| `GtaSaTool objects` | object.dat (02o): entradas, modelos por efecto, instancias dinámicas del mapa y cuántas con Breakable | `GtaSaTool objects [carpeta] [--modelo m] [--pos x,y --radio m] [--tsv extracted/..]` |
+| `_scripts/objectdat_validate.py` / `breakable_validate.py` | Comparan `objects --tsv` con el `sscanf` de `msvcrt` y `breakable-hash` con DragonFF (02o) | `python -I _scripts/objectdat_validate.py`, `python -I _scripts/breakable_validate.py` (tras compilar `GtaSaTool`) |
+| `_scripts/sbox/objetos_capturas.py` | 02o en Play: choques, empuje del jugador, balas, explosión, pedazos y reaparición en Grove Street; capturas en `extracted/capturas/02o_objetos/` | `python -I _scripts/sbox/objetos_capturas.py` |
 | `_scripts/link_formats.bat` | Junction `Code/Formats` → `src/GtaSaFormats/Formats` | ejecutarlo una vez |
 
 ## Dudas abiertas / pendientes
@@ -258,10 +303,10 @@ clases importados: los campos salen como offsets.
    extra de interiores (02j), nubes volumétricas y de abajo, destellos de lente, partículas de lluvia/arena y calima,
    trueno. `DirectionalMult` del timecyc de PC no existe: se usa 1,0 (APROXIMACIÓN).
 12. (02g → 02e) ~~El streamer debe leer `FarClipMeters` y `LodDistMult`~~: los lee (2026-12-13).
-13. (02e) Paso 2 hecho (streamer, LOD ↔ detalle, memoria). Falta: objetos de `object.dat` (dummies → `CObject`, 02k), cruce
+13. (02e) Paso 2 hecho (streamer, LOD ↔ detalle, memoria). Falta: ~~objetos de `object.dat`~~ (02o), cruce
    de tren, vidrios (`CGlass`), IPL que quita/pone el script, fundido de LOD (necesita alfa por instancia en el shader del
-   mundo, 02f), túneles y oclusores (`CCullZones`, `occl`), IPL binarios por zonas (`CIplStore`). Picos de ~45 ms al armar
-   un modelo grande en el hilo principal: si molestan, parsear el DFF/COL en un hilo de trabajo (`DffModelLoader`, 02b).
+   mundo, 02f), túneles y oclusores (`CCullZones`, `occl`), IPL binarios por zonas (`CIplStore`). ~~Picos de ~45 ms al armar
+   un modelo grande en el hilo principal~~: el DFF y sus texturas se leen en un hilo de trabajo (02k).
 14. (02e) Avisos vistos al cargar Grove Street: `nitelites_lae2: texturas no encontradas: nitwin01_LA_m` (un `tobj` de luces
    nocturnas; revisar el TXD que le toca, 02a/02f). Y el paso `modelo` de la prueba de humo pasa los 600 s de
    `--request-timeout` de `sbox-cli` con el editor en frío (2026-12-12): correrlo solo con el editor ya caliente o subir el límite.
@@ -288,3 +333,15 @@ clases importados: los campos salen como offsets.
    y la salida por la puerta correcta en interiores compartidos. Pendiente: caminar a la puerta y abrirla (`CTaskComplexGotoDoorAndOpen`),
    vehículos por las entradas con bandera, peatones de interior (`NumPeds`), nombre de la zona, 2DFX `enex` de los DFF, referencia del alpha
    test en interiores (techos de Ammu-Nation con textura salpicada, comparar) y que el sol de s&box no entre a los interiores.
+19. (02k) Falta la prueba del usuario: cruzar el mapa a pie y volando rápido mirando la transición LOD → detalle (ya no debería
+   quedar el hueco), y comparar con GTA SA con el deslizador de distancia al máximo. Si la niebla todavía se siente más cerca
+   que en el juego con la distancia al máximo, es de la niebla (02f/02g: el juego no la cambia con el deslizador; ver también
+   el punto 16). Quedan cuadros de 34–52 ms sueltos con recolecciones gen0 del motor; uno de 28 ms de hilo principal al armar
+   `airpurt2_las` (no medido por fase). En el cliente, al abrir el mapa se vio una vez `InvalidOperationException: This command
+   list isn't recording` y un `NullReferenceException` en `EngineLoop.OnClientOutput` (del motor, antes de cargar el mundo).
+20. (02o) Falta la prueba del usuario en Grove Street y el centro de LS: chocar farolas, hidrantes, vallas y cajas con un
+   vehículo de Sandbox, empujar bolsas y cajas a pie, disparar y explotar al lado, y comparar con GTA SA (qué se rompe, qué se
+   suelta, cuánto vuela, pedazos). Dudas: si los vehículos de Sandbox se reconocen como vehículo (por el nombre del tipo de
+   componente) y si la masa de su cuerpo da intensidades como las del juego; los fx son prefabs del motor (comparar a ojo).
+   Sin portar: `CGlass`, puertas, colgantes, bolas de pool, farola caída que deja pasar, `effects.fxp` (propuesta en
+   `tareas/README.md`). La red: objetos locales a cada cliente (en multijugador cada uno ve su propia física).

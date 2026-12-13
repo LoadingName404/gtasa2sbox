@@ -37,12 +37,41 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 	/// Pedido con <c>Model.LoadAsync</c> (el streaming, el menú de Sandbox): espera al shader del mundo (02f) para que los
 	/// materiales no salgan con el respaldo. s&amp;box cachea el modelo por ruta: lo que se arme antes de tener el shader
 	/// queda con complex hasta reiniciar.
+	/// <para>
+	/// Tarea 02k (picos de 30–50 ms al cruzar el mapa, medidos con el streaming): lo que no crea recursos de s&amp;box va en un hilo
+	/// de trabajo (leer y parsear el DFF y su COL, armar los vértices, leer y decodificar sus texturas con
+	/// <see cref="TxdTextureLoader.PrepareAhead"/>, un TXD una sola vez); en el hilo principal quedan materiales, mallas y el
+	/// modelo (<see cref="Finish"/>).
+	/// </para>
 	/// </summary>
 	protected override async Task<object> LoadAsync()
 	{
 		await WorldShader.LoadAsync();
+		await GameTask.WorkerThread();
+		var fs = Host.FileSystem;
+		DffFile dff;
+		try
+		{
+			dff = DffFile.Parse( ReadBytes( fs, file, offset, length ) );
+		}
+		catch ( Exception e ) when ( e is IOException or InvalidDataException or ArgumentException )
+		{
+			Log.Warning( $"[gtasa] {model}.dff: {e.Message}" );
+			await GameTask.MainThread();
+			return null;
+		}
+		var col = ColIndex.Read( fs, model );
+		var geometry = Geometry( dff, model, false );
+		if ( geometry != null )
+		{
+			try { TxdTextureLoader.PrepareAhead( fs, geometry.TextureNames.Select( t => (ModelMaterials.ResolveTxd( t, model, txd ), t) ) ); }
+			catch ( Exception e ) when ( e is IOException or InvalidDataException or ArgumentException )
+			{
+				Log.Warning( $"[gtasa] {model}: texturas: {e.Message}" ); // las lee Texture.Load en el hilo principal
+			}
+		}
 		await GameTask.MainThread();
-		return Load();
+		return geometry == null ? null : Finish( geometry, model, txd, col );
 	}
 
 	/// <summary>Pedido con <c>Model.Load</c>: se arma ya, con el shader del mundo si está compilado (si no, complex).</summary>
@@ -83,6 +112,36 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 	/// </summary>
 	public static Model Build( DffFile dff, string model, string txd, bool damaged = false, ColModel col = null )
 	{
+		var geometry = Geometry( dff, model, damaged );
+		return geometry == null ? null : Finish( geometry, model, txd, col );
+	}
+
+	/// <summary>Una malla por material del DFF, lista para subir (sin recursos de s&amp;box: se arma en cualquier hilo).</summary>
+	sealed class MeshData
+	{
+		public DffMaterial Material;
+		public List<GtaModelVertex> Vertices;
+		public List<int> Indices;
+		public BBox Bounds;
+		public bool VertexAlpha; // alfa de prelight < 255 en algún vértice de la malla (el juego mezcla esa malla)
+	}
+
+	/// <summary>El atómico del objeto ya convertido a vértices de s&amp;box, por material (<see cref="Geometry"/>).</summary>
+	sealed class GeometryData
+	{
+		public DffGeometry G;
+		public bool Damaged;
+		public IReadOnlyList<Dff2dEffect> Effects;
+		public List<MeshData> Meshes = new();
+		public IEnumerable<string> TextureNames => Meshes.Select( m => m.Material.Texture?.Name ).Where( n => !string.IsNullOrEmpty( n ) ).Distinct();
+	}
+
+	/// <summary>
+	/// La parte de <see cref="Build"/> que no toca recursos de s&amp;box (02k: corre en un hilo de trabajo): el atómico del objeto,
+	/// posiciones, normales, tangentes y una malla por material.
+	/// </summary>
+	static GeometryData Geometry( DffFile dff, string model, bool damaged )
+	{
 		var atomic = dff.ObjectAtomic( damaged );
 		if ( atomic == null )
 		{
@@ -91,7 +150,7 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 		}
 		var g = dff.Geometries[atomic.GeometryIndex];
 		var tris = g.RenderTriangles();
-		if ( !damaged ) ModelLights.Register( model, dff.ObjectEffects() ); // 02i: luces 2DFX del objeto
+		var data = new GeometryData { G = g, Damaged = damaged, Effects = damaged ? null : dff.ObjectEffects() };
 
 		var posSbox = new Vector3[g.VertexCount];
 		for ( var i = 0; i < posSbox.Length; i++ ) posSbox[i] = GtaSpaceSbox.ToSbox( g.Positions[i] );
@@ -99,9 +158,6 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 		var uv = g.TexCoords.Count > 0 ? g.TexCoords[0] : null;
 		var tangents = ComputeTangents( posSbox, normals, uv, tris );
 
-		var builder = Model.Builder.WithName( $"gtasa/models/{model}{(damaged ? "_dam" : "")}" );
-		var meshes = 0;
-		var missing = new List<string>();
 		for ( var m = 0; m < g.Materials.Count; m++ )
 		{
 			var remap = new Dictionary<int, int>();
@@ -128,13 +184,50 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 				}
 			}
 			if ( indices.Count == 0 ) continue;
+			data.Meshes.Add( new MeshData { Material = g.Materials[m], Vertices = verts, Indices = indices, Bounds = bounds, VertexAlpha = vertexAlpha } );
+		}
+		return data;
+	}
 
-			var material = ModelMaterials.Get( g, g.Materials[m], model, txd, vertexAlpha, out var found );
-			if ( !found ) missing.Add( g.Materials[m].Texture?.Name ?? "?" );
+	/// <summary>
+	/// 02k, medida: el modelo que más hilo principal usó al armarse (<see cref="Finish"/>, con sus texturas), cuántos pasaron de
+	/// 8 ms y cuántos se armaron. <see cref="ResetStats"/> las pone en cero (pruebas por script).
+	/// </summary>
+	public static float MainThreadMsMax { get; private set; }
+	public static string MainThreadMsMaxModel { get; private set; }
+	public static int MainThreadOver8Ms { get; private set; }
+	public static int BuiltCount { get; private set; }
+	public static void ResetStats() { MainThreadMsMax = 0; MainThreadMsMaxModel = null; MainThreadOver8Ms = 0; BuiltCount = 0; }
+
+	/// <summary>Lo que crea recursos de s&amp;box (hilo principal): luces 2DFX, materiales y texturas, mallas, colisión y el modelo.</summary>
+	static Model Finish( GeometryData data, string model, string txd, ColModel col )
+	{
+		var sw = System.Diagnostics.Stopwatch.StartNew();
+		var result = FinishCore( data, model, txd, col );
+		var ms = (float)sw.Elapsed.TotalMilliseconds;
+		BuiltCount++;
+		if ( ms > 8f ) MainThreadOver8Ms++;
+		if ( ms > MainThreadMsMax ) { MainThreadMsMax = ms; MainThreadMsMaxModel = model; }
+		return result;
+	}
+
+	static Model FinishCore( GeometryData data, string model, string txd, ColModel col )
+	{
+		var g = data.G;
+		var damaged = data.Damaged;
+		if ( !damaged ) ModelLights.Register( model, data.Effects ); // 02i: luces 2DFX del objeto
+
+		var builder = Model.Builder.WithName( $"gtasa/models/{model}{(damaged ? "_dam" : "")}" );
+		var meshes = 0;
+		var missing = new List<string>();
+		foreach ( var md in data.Meshes )
+		{
+			var material = ModelMaterials.Get( g, md.Material, model, txd, md.VertexAlpha, out var found );
+			if ( !found ) missing.Add( md.Material.Texture?.Name ?? "?" );
 			var mesh = new Mesh( material );
-			mesh.CreateVertexBuffer( verts.Count, verts );
-			mesh.CreateIndexBuffer( indices.Count, indices );
-			mesh.Bounds = bounds;
+			mesh.CreateVertexBuffer( md.Vertices.Count, md.Vertices );
+			mesh.CreateIndexBuffer( md.Indices.Count, md.Indices );
+			mesh.Bounds = md.Bounds;
 			builder.AddMesh( mesh );
 			meshes++;
 		}

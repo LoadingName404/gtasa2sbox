@@ -33,6 +33,13 @@ public static class WorldVisibility
 	public const float ReferenceFov = 70f;
 	/// <summary>Distancia de dibujo del menú por defecto (<c>CMenuManager::SetDefaultPreferences</c>: 1,2; el menú va de 0,925 a 1,8).</summary>
 	public const float DefaultMenuDrawDistance = 1.2f;
+	/// <summary>
+	/// Límites del deslizador "Distancia de dibujo" del menú (<c>CMenuManager::CheckSliderMovement</c>, 0x573440:
+	/// <c>clamp( m_fDrawDistance ± paso, 0,925, 1,8 )</c>, que va a <c>CRenderer::ms_lodDistScale</c>). Solo escala las distancias
+	/// de los modelos: el far clip y la niebla salen del timecyc (<c>RenderScene</c> en <c>app_game</c>; <c>CCamera::Process</c>
+	/// solo redondea el far clip a centímetros).
+	/// </summary>
+	public const float MinMenuDrawDistance = 0.925f, MaxMenuDrawDistance = 1.8f;
 	/// <summary><c>CStreaming::AddModelsToRequestList</c>: radio alrededor de la cámara (80 m si se ve el exterior, 40 m en interiores).</summary>
 	public const float RequestRadiusOutside = 80f;
 	/// <summary>Altura sobre el suelo a partir de la cual <c>CStreaming::Update</c> deja de pedir modelos y pide solo LOD.</summary>
@@ -75,6 +82,12 @@ public static class WorldVisibility
 /// <item>Sin túneles (<c>CCullZones</c>), oclusores ni el caso del cielo (<c>ms_bInTheSky</c>).</item>
 /// <item>Los objetos invisibles (distancia &lt; 2) tienen colisión en el juego por <c>CColStore</c>; aquí la colisión sale del
 /// modelo, así que se piden y se crean (sin dibujar) dentro del radio de <c>AddModelsToRequestList</c>.</item>
+/// <item>Tarea 02k, <b>LOD sin huecos</b>. En el juego <c>CreateRwObject</c> es inmediato: el modelo cargado ya es la entidad
+/// dibujable. En s&amp;box el objeto se crea después, con presupuesto, así que el recorrido separa "modelo cargado" (para pedir
+/// y crear, <c>modelLoaded</c>) de "instancia lista" (su objeto existe, <c>instanceReady</c>): solo una instancia lista
+/// cuenta para apagar su LOD, y un LOD sigue prendido hasta que el detalle que lo reemplaza está listo. Al revés, un detalle
+/// cuyo LOD no está listo se sigue dibujando en la banda de fundido y hasta <c>MAX_STREAMING_DISTANCE</c> más allá (en el
+/// juego quedaría el hueco hasta que cargue el LOD).</item>
 /// </list>
 /// </summary>
 public sealed class WorldScanner
@@ -91,9 +104,10 @@ public sealed class WorldScanner
 	readonly bool[] _superLowLod;  // m_bDisplayedSuperLowLOD
 	readonly List<LodEntry> _lodList = new();
 	readonly List<int> _counters = new();
+	readonly HashSet<int> _holesDrawn = new();
 	int _code, _frame; // código de recorrido (IsScanCodeCurrent) y de cuadro (salidas sin repetir)
 	ScanCamera _cam;
-	Func<int, bool> _loaded;
+	Func<int, bool> _loaded, _ready;
 
 	struct LodEntry { public int Instance; public float Distance; public bool Fading; }
 
@@ -122,9 +136,10 @@ public sealed class WorldScanner
 	public WorldLayout Layout => _w;
 
 	/// <param name="modelLoaded">¿Está cargado el modelo (id del IDE)?</param>
-	public void Scan( in ScanCamera cam, Func<int, bool> modelLoaded )
+	/// <param name="instanceReady">¿Existe ya el objeto de la instancia (índice)? Null = en cuanto carga el modelo, como el juego.</param>
+	public void Scan( in ScanCamera cam, Func<int, bool> modelLoaded, Func<int, bool> instanceReady = null )
 	{
-		Begin( cam, modelLoaded );
+		Begin( cam, modelLoaded, instanceReady );
 
 		// ScanWorld: primero los sectores de 50 m (los detalles cuentan sus LOD), después las listas de LOD.
 		var p = cam.Position;
@@ -156,10 +171,11 @@ public sealed class WorldScanner
 		End();
 	}
 
-	void Begin( in ScanCamera cam, Func<int, bool> modelLoaded )
+	void Begin( in ScanCamera cam, Func<int, bool> modelLoaded, Func<int, bool> instanceReady = null )
 	{
 		_cam = cam;
 		_loaded = modelLoaded;
+		_ready = instanceReady;
 		_code++;
 		_frame++;
 		Render.Clear();
@@ -176,9 +192,14 @@ public sealed class WorldScanner
 		foreach ( var i in _counters ) _rendered[i] = 0;
 		_counters.Clear();
 		_loaded = null;
+		_ready = null;
 	}
 
+	/// <summary>¿Está cargado el modelo de la instancia? Decide los pedidos y qué objetos crear.</summary>
 	bool Loaded( int i ) => _loaded( _map.Instances[i].Def.Id );
+
+	/// <summary>¿Se puede dibujar ya la instancia (modelo cargado y objeto creado)? Es el <c>GetRwObject()</c> del juego (02k).</summary>
+	bool Ready( int i ) => Loaded( i ) && (_ready == null || _ready( i ));
 
 	// ------------------------------------------------------------------ sectores
 
@@ -281,10 +302,12 @@ public sealed class WorldScanner
 			if ( _w.BigBuilding[i] ) radius *= _cam.LowLodDistScale;
 		}
 
-		var loaded = Loaded( i );
+		var modelLoaded = Loaded( i );
+		var loaded = modelLoaded && (_ready == null || _ready( i )); // GetRwObject(): el objeto ya existe (02k)
 		var lodHasMany = lod >= 0 && _w.LodChildren[lod] > 1;
 		if ( !loaded && lodHasMany && fading + dist - fadeMax < radius )
 		{
+			if ( modelLoaded ) MarkInstantiate( i );
 			AddToLodRenderList( i, dist, false );
 			return Visibility.StreamMe;
 		}
@@ -300,9 +323,15 @@ public sealed class WorldScanner
 				else AddEntityToRenderList( i, dist, true );
 				return Visibility.Invisible;
 			}
+			// APROXIMACIÓN (02k): pasada la banda, si su LOD todavía no está listo el detalle se sigue dibujando (sin hueco).
+			if ( loaded && lod >= 0 && !_w.Invisible[i] && timeInRange && !Ready( lod ) && dist - WorldVisibility.MaxStreamingDistance < radius )
+			{
+				AddEntityToRenderList( i, dist, false );
+				return Visibility.Invisible;
+			}
 			if ( dist - WorldVisibility.MaxStreamingDistance >= radius || !timeInRange || _w.Invisible[i] )
 				return Visibility.Invisible;
-			if ( loaded ) MarkInstantiate( i );
+			if ( modelLoaded ) MarkInstantiate( i );
 			return Visibility.StreamMe;
 		}
 
@@ -375,7 +404,7 @@ public sealed class WorldScanner
 				var lod = _w.Lod[e];
 				if ( lod < 0 ) continue;
 				// (Rama de alfa < 255 omitida: sin fundido.)
-				if ( !Loaded( e ) )
+				if ( !Ready( e ) )
 				{
 					if ( _superLowLod[lod] ) SetCounter( lod, CannotRender );
 					Remove( k );
@@ -490,11 +519,14 @@ public sealed class WorldScanner
 		_counters.Add( i );
 	}
 
-	/// <summary><c>AddEntityToRenderList</c>. APROXIMACIÓN: en la banda de fundido, un modelo con LOD no se dibuja (se ve el LOD).</summary>
+	/// <summary>
+	/// <c>AddEntityToRenderList</c>. APROXIMACIÓN: en la banda de fundido, un modelo con LOD no se dibuja (se ve el LOD), salvo
+	/// que su LOD todavía no esté listo (02k).
+	/// </summary>
 	void AddEntityToRenderList( int i, float dist, bool fading )
 	{
 		MarkInstantiate( i );
-		if ( fading && _w.Lod[i] >= 0 ) return;
+		if ( fading && _w.Lod[i] >= 0 && Ready( _w.Lod[i] ) ) return;
 		if ( _renderFrame[i] == _frame ) return;
 		_renderFrame[i] = _frame;
 		Render.Add( i );
@@ -528,10 +560,14 @@ public sealed class WorldScanner
 	/// y dentro de su distancia de dibujo que no se dibuja mientras su LOD tampoco (se ve el vacío). <b>Faltan</b>: sin LOD, a
 	/// menos de 100 m y dentro de su distancia, todavía sin dibujar (aparece al cargar; el juego hace lo mismo).
 	/// </summary>
-	public (int Holes, int Missing) CountHoles()
+	/// <param name="ready">¿Existe el objeto de la instancia? Null = todo lo de <see cref="Render"/> se ve.</param>
+	/// <param name="holesOut">Si no es null, recibe los detalles que quedan en hueco (pruebas: apuntar la cámara).</param>
+	public (int Holes, int Missing) CountHoles( Func<int, bool> ready = null, List<int> holesOut = null )
 	{
 		int holes = 0, missing = 0;
-		var drawn = new HashSet<int>( Render );
+		var drawn = _holesDrawn; // reusado: se llama cada cuadro en las pruebas (sin basura que mueva la medición)
+		drawn.Clear();
+		foreach ( var i in Render ) if ( ready == null || ready( i ) ) drawn.Add( i );
 		var r0 = WorldVisibility.MaxLodDistance;
 		for ( var i = 0; i < _w.Count; i++ )
 		{
@@ -543,7 +579,7 @@ public sealed class WorldScanner
 			var d = Distance( _w.Position[lod >= 0 ? lod : i], _cam.Position );
 			var range = MathF.Min( _cam.LodDistMultiplier * _w.DrawDistance[i], _w.BoundRadius[i] + _cam.FarClip );
 			if ( d >= range ) continue;
-			if ( lod >= 0 ) { if ( !drawn.Contains( lod ) ) holes++; }
+			if ( lod >= 0 ) { if ( !drawn.Contains( lod ) ) { holes++; holesOut?.Add( i ); } }
 			else if ( d < 100f ) missing++;
 		}
 		return (holes, missing);

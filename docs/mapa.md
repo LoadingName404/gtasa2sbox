@@ -59,11 +59,11 @@ alrededor y crea sus objetos (con colisión) antes de soltar al jugador.
   que descarta la inclinación chica en x e y. En 250 m alrededor del spawn: 651 de 712 instancias van por solo rumbo, y
   136 de ellas tienen x/y pequeños que el juego aplana.
 - **Invisibles:** una definición con distancia de dibujo < 2 crea la entidad invisible (solo `CBuilding`; aplicado a todas
-  mientras no se lea `object.dat`, APROXIMACIÓN). En Grove no hay ninguna.
+  sin mirar `object.dat`, APROXIMACIÓN). En Grove no hay ninguna, y ningún modelo dinámico de `object.dat` la tiene (02o), así que da lo mismo.
 - **`tobj`:** visibles si `CClock::GetIsTimeInRange( on, off )` (hora en [on, off), da la vuelta si on > off).
 - **LOD:** el `lod` de una instancia apunta a otra instancia (02d); cómo queda enlazado y cuándo se cambia está abajo.
-- Pendiente: matriz especial del cruce de tren (`MI_TRAINCROSSING`), vidrios de `CGlass`, objetos de `object.dat`
-  (dummies que pasan a `CObject`), IPL que el script quita o pone (`REMOVE_IPL`/`REQUEST_IPL`).
+- Objetos de `object.dat` (dummies que pasan a `CObject`): hechos en la 02o (`docs/objetos.md`).
+- Pendiente: matriz especial del cruce de tren (`MI_TRAINCROSSING`), vidrios de `CGlass`, IPL que el script quita o pone (`REMOVE_IPL`/`REQUEST_IPL`).
 
 ## Streaming y LOD (paso 2)
 
@@ -132,8 +132,9 @@ lo pasa al frente; `MakeSpaceFor` quita del final los que ninguna entidad usa (`
   `LodDistMult` de `GtaTimeOfDay`. "Cerca del suelo": rayo de 50 m hacia abajo contra la etiqueta `world`.
 - **Un `GameObject` por instancia** (fiel al juego, decidido midiendo: ver abajo) con `ModelRenderer` + `ModelCollider`
   estático (los edificios grandes sin colisión). Se crea cuando el juego crearía su `RwObject` (modelo cargado y cerca) y se
-  destruye cuando deja de recorrerla; el renderer se prende solo si se dibuja en el cuadro. Crear tiene 3 ms por cuadro.
-- Cargador: un modelo a la vez, el pedido más cercano (delante) primero, 6 ms de hilo principal por cuadro.
+  destruye cuando deja de recorrerla; el renderer se prende solo si se dibuja en el cuadro. Crear tiene 3 ms por cuadro;
+  destruir, 1,5 ms (02k: lo que sobra se apaga en el acto y se destruye de a poco).
+- Cargador: el pedido más cercano (delante) primero; desde la 02k, hasta 4 modelos en vuelo (la lectura va en otro hilo).
 
 ### Medidas
 
@@ -160,6 +161,74 @@ la siguiente; abrir y cancelar a los 3 s y remontar ×2 sin errores. Modelo que 
 Picos aislados de ~45 ms (armar un modelo grande en el hilo principal); los de 50–70 ms al principio de cada tramo son de
 la captura de pantalla del script. Sin recolecciones de basura. Con ~2000 objetos y 1,5 ms de GPU **no hace falta agrupar
 por celda**: se queda un renderer por instancia.
+
+## Tarea 02k: rendimiento, LOD sin huecos y distancia de dibujo
+
+### Distancia de dibujo: el máximo del juego
+
+Decisión del usuario (2026-12-13): la distancia de dibujo al máximo **que permite GTA SA**, no más. En el juego:
+
+- El deslizador "Distancia de dibujo" del menú va de **0,925 a 1,8** (`CMenuManager::CheckSliderMovement`, 0x573440:
+  `clamp( m_fDrawDistance ± paso, 0,925, 1,8 )`; por defecto 1,2 en `SetDefaultPreferences`) y escribe
+  `CRenderer::ms_lodDistScale` (0x8CD800). Solo lo lee `CCamera::Process`: `m_fLODDistMultiplier = 70 / FOV · ms_lodDistScale`.
+- **No toca la niebla ni el far clip**: `RenderScene` (app_game) pone `RwCameraSetFarClipPlane( CTimeCycle::GetFarClip() )` y
+  `fogPlane = GetFogStart()`; `CCamera::Process` solo redondea el far clip a centímetros (desensamblado: `farPlane·100 → int · 0,01`).
+- La memoria de streaming queda en 50 MB (`CStreaming::Init2`).
+
+`GtaWorldStreamer.MenuDrawDistance` = 1,8 por defecto (`WorldVisibility.MaxMenuDrawDistance`); 1,2 es "como el juego recién
+instalado". Niebla y far clip: los del timecyc (`GtaTimeOfDay`, sin cambios). Con 1,8 (Grove → Downtown): ~2300 dibujados
+(~1650 a 1,2), ~2700 objetos, ~1600 modelos en 49 MB: **cabe en los 50 MB del juego** (el LRU suelta lo que no se usa, sin
+pedidos colgados). `StreamingMemoryMegabytes` permite subirla.
+
+### LOD sin huecos
+
+En el juego `CreateRwObject` es inmediato: un modelo cargado ya es una entidad dibujable, y el LOD se apaga en el mismo cuadro
+en que se dibuja su detalle. En s&box el objeto se crea después y con presupuesto; si el recorrido apagaba el LOD en cuanto
+cargaba el modelo del detalle, mientras el objeto no existía se veía el cielo a través del suelo.
+
+- `WorldScanner.Scan( cam, modelLoaded, instanceReady )`: "modelo cargado" decide pedidos y qué objetos crear;
+  "instancia lista" (su objeto existe) es el `GetRwObject()` del juego y decide LOD ↔ detalle. Un LOD sigue prendido hasta que
+  el detalle está listo; al revés, un detalle cuyo LOD no está listo se sigue dibujando en la banda de fundido y hasta
+  `MAX_STREAMING_DISTANCE` más allá (APROXIMACIÓN: el juego dejaría el hueco hasta que cargue el LOD).
+- `HideDelayFrames` (2): quien deja de dibujarse sigue prendido 2 cuadros con su reemplazo ya prendido (APROXIMACIÓN: el juego
+  los cruza con alfa en la banda de 20 m). Cubre que s&box tarde un cuadro en mostrar un renderer recién prendido.
+- Pantalla de carga y cambio de área: recorrido + aplicar **dos veces** (`ScanAndApplyAll`): los objetos recién creados
+  cuentan como listos en la segunda.
+- `LodWaitsForObject = false` vuelve al comportamiento anterior (solo para comparar).
+
+Medido: simulación `GtaSaTool world-stream --menu 1.8 --vel 30 --crear 5` (5 objetos por cuadro): 58 instancia-cuadro con
+hueco sin la regla (`--sin-regla`), 0 con ella. Editor con la creación de objetos congelada
+(`_scripts/sbox/lod_hueco_capturas.py`): 376–529 cuadros con hueco (hasta 5910 huecos) antes, 0 después;
+capturas en `extracted/capturas/02k_hueco/` (antes: manchas de cielo a través del suelo; después: el LOD las tapa).
+
+### Picos al cargar modelos
+
+Perfil del armado en el hilo principal (antes de la 02k, 52 modelos de más de 8 ms en Grove → Downtown, máx. 47 ms): leer y
+parsear el DFF (E/S del IMG, hasta 34 ms) y `Texture.Load` (leer, parsear y decodificar el TXD entero **por cada textura**,
+hasta 33 ms). Mallas, colisión y `Model.Builder.Create` < 1 ms. Ahora:
+
+- `DffModelLoader.LoadAsync` (02b): en un **hilo de trabajo** lee y parsea el DFF y su COL, arma vértices y mallas por material
+  (`Geometry`) y prepara sus texturas (`TxdTextureLoader.PrepareAhead`: cada TXD se lee y parsea una vez y se decodifican las
+  texturas que todavía no se subieron); en el principal solo `Finish` (materiales, `Texture.Create` con lo preparado, mallas,
+  colisión, modelo). `MainThreadMsMax`/`MainThreadOver8Ms`/`BuiltCount` miden ese tiempo.
+- `TxdIndex.TryGetLocation` (02a): dónde está cada TXD. `TxdTextureLoader.Load` usa lo preparado si lo hay; si no, como antes.
+- Streamer: hasta `MaxConcurrentLoads` (4) modelos en vuelo; `LoadScene` y el cambio de área cargan igual en paralelo
+  (805 modelos en 0,7 s en el editor, 2,3 s en el cliente en frío). Destrucción con presupuesto (`DestroyBudgetMs` 1,5).
+
+### Medidas (2026-12-13)
+
+| | Antes (menú 1,2, editor) | Después, editor, 30 m/s | Después, editor, 7 m/s | Después, cliente, 30 m/s |
+|---|---|---|---|---|
+| Cuadro mediana / p99 | 13,3 / 29–63 ms | 13,3 / 14–24 ms | 13,3 / 14–15 ms | 13,3 / 17–30 ms |
+| Cuadros > 34 ms | 5–31 por tramo de 200 m | 1–7 por tramo | 1–6 por tramo de 250 m | 1–3 por tramo |
+| Hilo principal por modelo | máx. 47 ms, 52 > 8 ms | máx. 4–6 ms (uno de 28: `airpurt2_las`) | máx. 4 ms | máx. 6–9 ms |
+| Huecos visibles | 0 | 0 | 0 | 0 |
+| GPU | 1,6–1,8 ms | 1,7–1,8 ms | 1,7–1,8 ms | 3 ms |
+
+"Antes" y "después, editor, 30 m/s" en rutas distintas (s&box guarda en caché los modelos ya armados: para medir el armado hay
+que ir por donde no se pasó; `mundo_recorrido.py --hasta x,y`). Los cuadros de más de 34 ms que quedan son de 34–52 ms y casi
+todos coinciden con una recolección gen0 (el editor asigna ~8 MB/s solo; el streamer, ~300 B por cuadro) o con la captura del
+script (el primero de cada tramo). El cliente se midió con `mundo_recorrido.py --cliente` (`sbox-cli --game facepunch.sandbox`).
 
 ## El mapa en el mount (`World/GtaMap.cs`)
 

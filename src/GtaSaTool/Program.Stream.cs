@@ -14,13 +14,19 @@ static class StreamCommands
 {
 	const string DefaultGameDir = @"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas";
 
-	/// <summary>world-stream [carpeta] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov grados] [--farclip m] [--hora h] [--cada m]</summary>
+	/// <summary>
+	/// world-stream [carpeta] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov grados] [--farclip m] [--hora h] [--cada m] [--menu d]
+	/// [--crear n] [--sin-regla]. <c>--crear</c>: objetos creados por cuadro (como el presupuesto del mount; sin él, al cargar);
+	/// <c>--sin-regla</c>: el recorrido no sabe qué objetos existen (como antes de la 02k), para ver el hueco LOD → detalle.
+	/// </summary>
 	public static int Stream( string[] a )
 	{
 		string dir = DefaultGameDir;
 		var to = new RwV3( 1594f, -1290f, 0f ); // Downtown Los Santos (info.zon LDT4/LDT5)
-		float speed = 7f, modelsPerSecond = 30f, fov = 70f, farClip = 800f, every = 100f, fps = 60f;
+		float speed = 7f, modelsPerSecond = 30f, fov = 70f, farClip = 800f, every = 100f, fps = 60f, menu = WorldVisibility.DefaultMenuDrawDistance;
 		var hour = 12;
+		var createPerFrame = int.MaxValue;
+		var useReadyRule = true;
 		for ( var i = 0; i < a.Length; i++ )
 		{
 			switch ( a[i] )
@@ -31,6 +37,9 @@ static class StreamCommands
 				case "--fov": fov = F( a[++i] ); break;
 				case "--farclip": farClip = F( a[++i] ); break;
 				case "--hora": hour = int.Parse( a[++i] ); break;
+				case "--menu": menu = F( a[++i] ); break;
+				case "--crear": createPerFrame = int.Parse( a[++i] ); break;
+				case "--sin-regla": useReadyRule = false; break;
 				case "--cada": every = F( a[++i] ); break;
 				default: if ( !a[i].StartsWith( "--" ) ) dir = a[i]; break;
 			}
@@ -69,15 +78,30 @@ static class StreamCommands
 			if ( !txdSize.ContainsKey( def.Txd ) ) txdSize[def.Txd] = Size( def.Txd + ".txd" );
 		}
 
+		var mult = WorldVisibility.LodDistMultiplier( fov, menu );
 		var spawn = SpawnChoice.GroveStreet( map );
 		var from = spawn.PosGta;
 		var z = from.Z + 1.6f;
-		Console.WriteLine( $"recorrido: {from} → ({to.X}, {to.Y}) a {speed} m/s, {modelsPerSecond} modelos/s, FOV {fov}, far clip {farClip} m, {hour} h" );
 
 		var scanner = new WorldScanner( w );
 		var mem = new StreamingMemory();
 		var inUse = new HashSet<int>();
-		var mult = WorldVisibility.LodDistMultiplier( fov );
+		// Objetos del mount (instancias con objeto creado): se crean con presupuesto después del recorrido, como Apply.
+		var objects = new HashSet<int>();
+		Func<int, bool> ready = createPerFrame == int.MaxValue ? null : objects.Contains;
+		var scanReady = useReadyRule ? ready : null;
+		Console.WriteLine( $"recorrido: {from} → ({to.X}, {to.Y}) a {speed} m/s, {modelsPerSecond} modelos/s, FOV {fov}, menú {menu} (×{mult:0.00}), far clip {farClip} m, {hour} h" +
+			(ready == null ? "" : $", {createPerFrame} objetos por cuadro, regla LOD ↔ objeto listo {(useReadyRule ? "sí" : "no")}") );
+		var toCreate = new List<int>();
+		void ApplyObjects( RwV3 cam )
+		{
+			var want = new HashSet<int>( scanner.Instantiate );
+			objects.RemoveWhere( i => !want.Contains( i ) );
+			toCreate.Clear();
+			foreach ( var i in scanner.Instantiate ) if ( !objects.Contains( i ) ) toCreate.Add( i );
+			toCreate.Sort( ( x, y ) => (w.Position[x] - cam).Length.CompareTo( (w.Position[y] - cam).Length ) );
+			for ( var c = 0; c < toCreate.Count && c < createPerFrame; c++ ) objects.Add( toCreate[c] );
+		}
 		ScanCamera Cam( RwV3 p, RwV3 fwd ) => new ScanCamera
 		{
 			Position = p, Forward = fwd, FarClip = farClip, LodDistMultiplier = mult,
@@ -102,6 +126,13 @@ static class StreamCommands
 		var sceneModels = scanner.Requests.Count;
 		foreach ( var id in scanner.Requests.Keys.ToList() ) Load( id );
 		Console.WriteLine( $"LoadScene en el spawn: {sceneModels} modelos ({mem.Used / 1048576.0:0.0} MB del juego), calculado en {sw.ElapsedMilliseconds} ms" );
+		// Como el mount: en la pantalla de carga se crean todos los objetos (sin presupuesto) y se recorre dos veces.
+		if ( ready != null )
+		{
+			var c0 = Cam( new RwV3( from.X, from.Y, z ), fwd );
+			scanner.Scan( c0, mem.IsLoaded, scanReady );
+			foreach ( var i in scanner.Instantiate ) objects.Add( i );
+		}
 
 		var steps = (int)MathF.Ceiling( len / speed * fps );
 		var loadCredit = 0f;
@@ -116,8 +147,10 @@ static class StreamCommands
 			var p = new RwV3( from.X + fwd.X * tdist, from.Y + fwd.Y * tdist, z );
 			var cam = Cam( p, fwd );
 			var t0 = Stopwatch.GetTimestamp();
-			scanner.Scan( cam, mem.IsLoaded );
+			scanner.Scan( cam, mem.IsLoaded, scanReady );
 			var ms = Stopwatch.GetElapsedTime( t0 ).TotalMilliseconds;
+			var (holes, missing) = scanner.CountHoles( ready ); // lo que se ve este cuadro: antes de crear los objetos nuevos
+			if ( ready != null ) ApplyObjects( p );
 			scanMs += ms; scanMax = Math.Max( scanMax, ms ); frames++;
 
 			inUse.Clear();
@@ -136,7 +169,6 @@ static class StreamCommands
 			while ( loadCredit >= 1f && k < pending.Count ) { Load( pending[k++].Id ); loadCredit -= 1f; }
 			if ( k >= pending.Count ) loadCredit = MathF.Min( loadCredit, 1f );
 
-			var (holes, missing) = scanner.CountHoles();
 			totalHoles += holes; maxHoles = Math.Max( maxHoles, holes );
 			if ( tdist >= nextReport || f == steps )
 			{
@@ -149,7 +181,8 @@ static class StreamCommands
 		for ( var f = 0; f < fps * 10; f++ )
 		{
 			var cam = Cam( new RwV3( to.X, to.Y, z ), fwd );
-			scanner.Scan( cam, mem.IsLoaded );
+			scanner.Scan( cam, mem.IsLoaded, scanReady );
+			if ( ready != null ) ApplyObjects( cam.Position );
 			inUse.Clear();
 			foreach ( var i in scanner.Instantiate ) inUse.Add( map.Instances[i].Def.Id );
 			loadCredit += modelsPerSecond / fps;
@@ -162,10 +195,10 @@ static class StreamCommands
 		}
 		{
 			var cam = Cam( new RwV3( to.X, to.Y, z ), fwd );
-			scanner.Scan( cam, mem.IsLoaded );
+			scanner.Scan( cam, mem.IsLoaded, scanReady );
 			rendered.Clear();
 			foreach ( var i in scanner.Render ) rendered.Add( i );
-			var (holes, missing) = scanner.CountHoles();
+			var (holes, missing) = scanner.CountHoles( ready );
 			var pend = scanner.Requests.Keys.Count( id => !mem.IsLoaded( id ) );
 			Console.WriteLine( $"  quieto 10 s al final: dibujo {scanner.Render.Count}, LOD {scanner.LodsDrawn}, pedidos sin cargar {pend}, cargados {mem.Count}, {mem.Used / 1048576.0:0.0} MB, huecos {holes}, faltan {missing}; cargas en esos 10 s: {loads - loadsBefore}" );
 		}

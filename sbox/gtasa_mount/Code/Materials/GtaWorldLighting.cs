@@ -14,6 +14,9 @@ public static class GtaWorldLighting
 	/// </summary>
 	public static void SetDayNightBalance( Scene scene, float balance ) => scene.RenderAttributes.Set( "GtaDNBalance", balance );
 
+	/// <summary>02o: la última <c>Amb</c> puesta con <see cref="SetAmbient"/> (<c>AmbientLightColourForFrame</c>, la que suman los pedazos rotos).</summary>
+	public static Vector3 Ambient { get; private set; }
+
 	/// <summary>
 	/// Luz ambiente en 0–1, ya multiplicada por <c>CCoronas::LightsMult</c> (<c>SetLightsWithTimeOfDayColour</c>):
 	/// <paramref name="ambient"/> = <c>Amb</c> del timecyc (edificios, geometría con prelight y flag de luz),
@@ -22,6 +25,7 @@ public static class GtaWorldLighting
 	/// </summary>
 	public static void SetAmbient( Scene scene, Vector3 ambient, Vector3 ambientObj )
 	{
+		Ambient = ambient;
 		scene.RenderAttributes.Set( "GtaAmbient", ambient );
 		scene.RenderAttributes.Set( "GtaAmbientObj", ambientObj );
 	}

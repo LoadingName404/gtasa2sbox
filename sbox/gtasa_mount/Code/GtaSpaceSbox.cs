@@ -45,6 +45,21 @@ public static class GtaSpaceSbox
 	/// </summary>
 	public static Rotation HeadingToSbox( float headingGta ) => Rotation.FromYaw( headingGta * 180f / MathF.PI + 90f );
 
+	/// <summary>Velocidad del juego (m por paso de 1/50 s, <see cref="GtaSpace.TimeStepSeconds"/>) → s&amp;box (pulgadas/s).</summary>
+	public static float SpeedToSbox( float speedGta ) => speedGta / GtaSpace.TimeStepSeconds * GtaSpace.MetersToInches;
+
+	/// <summary>Velocidad de s&amp;box (pulgadas/s) → del juego (m por paso de 1/50 s).</summary>
+	public static float SpeedToGta( float speedSbox ) => speedSbox / GtaSpace.MetersToInches * GtaSpace.TimeStepSeconds;
+
+	/// <summary>Velocidad angular del juego (grados por paso) → s&amp;box (grados/s).</summary>
+	public static float DegreesPerStepToSbox( float degreesPerStep ) => degreesPerStep / GtaSpace.TimeStepSeconds;
+
+	/// <summary>Impulso de s&amp;box (kg·pulgada/s) → impulso del juego (kg × m por paso): el de la "intensidad de daño" y el uproot limit (02o).</summary>
+	public static float ImpulseToGta( float impulseSbox ) => impulseSbox / GtaSpace.MetersToInches * GtaSpace.TimeStepSeconds;
+
+	/// <summary>Impulso del juego (kg × m por paso) → s&amp;box (kg·pulgada/s).</summary>
+	public static float ImpulseToSbox( float impulseGta ) => impulseGta / GtaSpace.TimeStepSeconds * GtaSpace.MetersToInches;
+
 	/// <summary>UV del juego (origen arriba a la izquierda, V hacia abajo, como D3D) → s&amp;box (misma convención).</summary>
 	public static Vector2 UvToSbox( RwV2 uvGta ) => new Vector2( uvGta.U, uvGta.V );
 }

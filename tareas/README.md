@@ -84,3 +84,6 @@ el README de su categoría.
 - (02i) **Partículas fijas 2DFX y sombras de luz:** las 64 partículas 2DFX del mapa (humo, vapor, fuentes; el nombre sale del
   2DFX tipo `Particle`) necesitan leer `effects.fxp` (formato de texto de FxSystem) y un emisor de s&box; y las luces traen
   sombras estáticas (`StoreStaticShadow`, `ShadowSize`/`ShadowTexture`) que no se portaron. Ver `docs/luces_2dfx.md`.
+- (02o) **Respuestas especiales de objetos:** vidrios (`CGlass`: ventanas que se rompen en triángulos), puertas batientes y
+  con llave (`SwingDoor`/`LockDoor`, 32 modelos), objetos colgantes y bolas de pool; farolas caídas que dejan pasar
+  (`bIsLampPost`). Y los fx del juego (`effects.fxp`, compartido con las partículas 2DFX de la 02i). Ver `docs/objetos.md`.

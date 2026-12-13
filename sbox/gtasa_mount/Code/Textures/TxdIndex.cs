@@ -17,6 +17,12 @@ static class TxdIndex
 	// campos no son readonly: el hotload conserva los readonly viejos, LECCIONES_NFSC.md §5.4).
 	static Dictionary<string, bool> _alpha = new();
 	static Dictionary<string, string> _firstTxd = new();
+	// API mínima para la 02k (leer un TXD entero en un hilo de trabajo, TxdTextureLoader.PrepareAhead): dónde está cada TXD.
+	static Dictionary<string, (string File, long Offset, long Size)> _location = new();
+
+	/// <summary>Dónde está el TXD (nombre sin extensión, minúsculas): archivo de la instalación, posición y tamaño.</summary>
+	public static bool TryGetLocation( string txd, out (string File, long Offset, long Size) location ) =>
+		_location.TryGetValue( txd.ToLowerInvariant(), out location );
 
 	/// <summary>¿Está la textura en ese TXD? (nombres sin extensión, sin distinguir mayúsculas). Devuelve si tiene alfa.</summary>
 	public static bool TryGet( string txd, string texture, out bool hasAlpha ) =>
@@ -29,6 +35,7 @@ static class TxdIndex
 	{
 		_alpha = new Dictionary<string, bool>();
 		_firstTxd = new Dictionary<string, string>();
+		_location = new Dictionary<string, (string, long, long)>();
 		var txds = new HashSet<string>();
 		var count = 0;
 
@@ -86,6 +93,7 @@ static class TxdIndex
 
 		var names = new HashSet<string>();
 		var n = 0;
+		_location[txdName] = (file, offset, size);
 		foreach ( var info in infos )
 		{
 			var tex = info.Name.ToLowerInvariant();

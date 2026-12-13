@@ -51,7 +51,13 @@ basureros…) usan la **física de s&box** (`Rigidbody`, colisión, impactos). N
 - No baja el rendimiento del streaming (criterio de la 02k).
 
 ## Estado
-- [ ] Lector `object.dat` validado
-- [ ] Breakable PLG decodificado
-- [ ] Objetos dinámicos con física de s&box
-- [ ] Efectos de daño y reaparición
+Hecha el 2026-12-13 (falta la prueba del usuario). Detalle en `docs/objetos.md` y BITACORA § "Objetos dinámicos y rompibles".
+- [x] Lector `object.dat` validado (`ObjectDat.cs`; `GtaSaTool objects`; `_scripts/objectdat_validate.py` contra el `sscanf`
+  de `msvcrt`: 156 entradas, 869 modelos, 0 valores distintos)
+- [x] Breakable PLG decodificado (`DffBreakable.cs`; 264 geometrías iguales a DragonFF con `_scripts/breakable_validate.py`)
+- [x] Objetos dinámicos con física de s&box (`GtaDynamicObject`: quietos con la colisión exacta hasta pasar el uproot limit;
+  después `Rigidbody` con la masa y el frenado de object.dat y formas convexas del COL)
+- [x] Efectos de daño y reaparición (`_dam`, destrozo, pedazos de `BreakObject_c` en `GtaBreakPieces`, explosión de objetos,
+  fx con prefabs del motor, hidrante; reaparición de `CPopulation::ManageObject` a 80 m)
+- Paso 4: los pedazos se portan como en el juego (no son cuerpos rígidos: solo chocan con el suelo), no como gibs físicos.
+- Red: cada cliente simula los objetos del mapa (el mundo del streamer es local, no va por red); ver BITACORA.

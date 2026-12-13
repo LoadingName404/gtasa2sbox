@@ -19,6 +19,7 @@ carga (`LECCIONES_NFSC.md` §5.3).
 | 2026-12-10 | **Solo mount para Sandbox**, sin modo de juego ni proyecto de juego. | Decisión del usuario: el objetivo es jugar Sandbox con cosas de GTA SA, no jugar GTA SA. |
 | 2026-12-10 | Primer hito: el mapa jugable, sin IA ni vehículos. Tareas agrupadas por categoría (carpetas) con modelo y esfuerzo en el encabezado. | Pedido del usuario; el proyecto es demasiado grande para una sola carpeta. |
 | 2026-12-10 | Todo desde los datos (`gta.dat`, IDE, IPL, cfg); diseñado como base desde el día 1. | Lección de MW: empezar atado a un modelo costó rehacer. |
+| 2026-12-13 | Distancia de dibujo del mapa = el máximo del menú del juego (1,8), con la niebla y el far clip del timecyc. | Decisión del usuario (02k): "al máximo" es lo máximo configurable en GTA SA, no ver el mapa de punta a punta. |
 
 **Pendiente de decidir con el usuario:**
 

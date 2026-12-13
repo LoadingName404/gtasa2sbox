@@ -1,21 +1,190 @@
 namespace GtaSa.Mount;
 
-/// <summary>
-/// Superficie del juego → superficie de s&amp;box (tarea 02n; la rellena Qwen). Solo importa para lo que s&amp;box hace por su
-/// cuenta (pisadas, impactos de otros modos de juego, p. ej. Sandbox); lo que el juego sabe de la superficie lo da
-/// <see cref="GtaSurfaces"/> y se consulta con <see cref="CollisionSurfaces.FromTrace"/>.
-/// <para>
-/// Contrato para la 02n: <see cref="Sbox"/> recibe el nombre de <c>surfinfo.dat</c> (<c>SurfaceTable.Names</c>, 179) y devuelve
-/// el nombre de un surface de s&amp;box, o <c>null</c> para el por defecto. Un <c>case</c> por superficie.
-/// </para>
-/// </summary>
 static class SurfaceMap
 {
-	/// <summary>Nombre del surface de s&amp;box para una superficie del juego; null = <c>default</c>. PENDIENTE (02n): hoy todo es null.</summary>
 	public static string Sbox( string gtaName )
 	{
 		switch ( gtaName )
 		{
+			case "DEFAULT": return null;
+			case "TARMAC": return null;
+			case "TARMAC_FUCKED": return null;
+			case "TARMAC_REALLYFUCKED": return null;
+			case "PAVEMENT": return null;
+			case "PAVEMENT_FUCKED": return null;
+			case "GRAVEL": return "dirt";
+			case "FUCKED_CONCRETE": return null;
+			case "PAINTED_GROUND": return "dirt";
+			case "GRASS_SHORT_LUSH": return "grass";
+			case "GRASS_MEDIUM_LUSH": return "grass";
+			case "GRASS_LONG_LUSH": return "grass";
+			case "GRASS_SHORT_DRY": return "grass";
+			case "GRASS_MEDIUM_DRY": return "grass";
+			case "GRASS_LONG_DRY": return "grass";
+			case "GOLFGRASS_ROUGH": return "grass";
+			case "GOLFGRASS_SMOOTH": return "grass";
+			case "STEEP_SLIDYGRASS": return "grass";
+			case "STEEP_CLIFF": return null;
+			case "FLOWERBED": return "grass";
+			case "MEADOW": return "grass";
+			case "WASTEGROUND": return "dirt";
+			case "WOODLANDGROUND": return "dirt";
+			case "VEGETATION": return "grass";
+			case "MUD_WET": return "dirt";
+			case "MUD_DRY": return "dirt";
+			case "DIRT": return "dirt";
+			case "DIRTTRACK": return "dirt";
+			case "SAND_DEEP": return "dirt";
+			case "SAND_MEDIUM": return "dirt";
+			case "SAND_COMPACT": return "dirt";
+			case "SAND_ARID": return "dirt";
+			case "SAND_MORE": return "dirt";
+			case "SAND_BEACH": return "dirt";
+			case "CONCRETE_BEACH": return null;
+			case "ROCK_DRY": return null;
+			case "ROCK_WET": return null;
+			case "ROCK_CLIFF": return null;
+			case "WATER_RIVERBED": return "water";
+			case "WATER_SHALLOW": return "water";
+			case "CORNFIELD": return "grass";
+			case "HEDGE": return "grass";
+			case "WOOD_CRATES": return "wood";
+			case "WOOD_SOLID": return "wood";
+			case "WOOD_THIN": return "wood";
+			case "GLASS": return "glass";
+			case "GLASS_WINDOWS_LARGE": return "glass";
+			case "GLASS_WINDOWS_SMALL": return "glass";
+			case "EMPTY1": return null;
+			case "EMPTY2": return null;
+			case "GARAGE_DOOR": return "metal";
+			case "THICK_METAL_PLATE": return "metal";
+			case "SCAFFOLD_POLE": return "metal";
+			case "LAMP_POST": return "metal";
+			case "METAL_GATE": return "metal";
+			case "METAL_CHAIN_FENCE": return "metal";
+			case "GIRDER": return "metal";
+			case "FIRE_HYDRANT": return "metal";
+			case "CONTAINER": return "metal";
+			case "NEWS_VENDOR": return "metal";
+			case "WHEELBASE": return "metal";
+			case "CARDBOARDBOX": return "cardboard";
+			case "PED": return "flesh";
+			case "CAR": return "metal";
+			case "CAR_PANEL": return "metal";
+			case "CAR_MOVINGCOMPONENT": return "metal";
+			case "TRANSPARENT_CLOTH": return "fabric";
+			case "RUBBER": return "rubber";
+			case "PLASTIC": return "plastic";
+			case "TRANSPARENT_STONE": return null;
+			case "WOOD_BENCH": return "wood";
+			case "CARPET": return "fabric";
+			case "FLOORBOARD": return "wood";
+			case "STAIRSWOOD": return "wood";
+			case "P_SAND": return "dirt";
+			case "P_SAND_DENSE": return "dirt";
+			case "P_SAND_ARID": return "dirt";
+			case "P_SAND_COMPACT": return "dirt";
+			case "P_SAND_ROCKY": return "dirt";
+			case "P_SANDBEACH": return "dirt";
+			case "P_GRASS_SHORT": return "grass";
+			case "P_GRASS_MEADOW": return "grass";
+			case "P_GRASS_DRY": return "grass";
+			case "P_WOODLAND": return "grass";
+			case "P_WOODDENSE": return "grass";
+			case "P_ROADSIDE": return null;
+			case "P_ROADSIDEDES": return null;
+			case "P_FLOWERBED": return "grass";
+			case "P_WASTEGROUND": return "dirt";
+			case "P_CONCRETE": return null;
+			case "P_OFFICEDESK": return "wood";
+			case "P_711SHELF1": return "plastic";
+			case "P_711SHELF2": return "plastic";
+			case "P_711SHELF3": return "plastic";
+			case "P_RESTUARANTTABLE": return "wood";
+			case "P_BARTABLE": return "wood";
+			case "P_UNDERWATERLUSH": return "water";
+			case "P_UNDERWATERBARREN": return "water";
+			case "P_UNDERWATERCORAL": return "water";
+			case "P_UNDERWATERDEEP": return "water";
+			case "P_RIVERBED": return "water";
+			case "P_RUBBLE": return "dirt";
+			case "P_BEDROOMFLOOR": return "wood";
+			case "P_KIRCHENFLOOR": return "wood";
+			case "P_LIVINGRMFLOOR": return "wood";
+			case "P_CORRIDORFLOOR": return "wood";
+			case "P_711FLOOR": return "ceramic";
+			case "P_FASTFOODFLOOR": return "wood";
+			case "P_SKANKYFLOOR": return "wood";
+			case "P_MOUNTAIN": return null;
+			case "P_MARSH": return "dirt";
+			case "P_BUSHY": return "grass";
+			case "P_BUSHYMIX": return "grass";
+			case "P_BUSHYDRY": return "grass";
+			case "P_BUSHYMID": return "grass";
+			case "P_GRASSWEEFLOWERS": return "grass";
+			case "P_GRASSDRYTALL": return "grass";
+			case "P_GRASSLUSHTALL": return "grass";
+			case "P_GRASSGRNMIX": return "grass";
+			case "P_GRASSBRNMIX": return "grass";
+			case "P_GRASSLOW": return "grass";
+			case "P_GRASSROCKY": return "grass";
+			case "P_GRASSSMALLTREES": return "grass";
+			case "P_DIRTROCKY": return "dirt";
+			case "P_DIRTWEEDS": return "grass";
+			case "P_GRASSWEEDS": return "grass";
+			case "P_RIVEREDGE": return "dirt";
+			case "P_POOLSIDE": return null;
+			case "P_FORESTSTUMPS": return "wood";
+			case "P_FORESTSTICKS": return "wood";
+			case "P_FORRESTLEAVES": return "grass";
+			case "P_DESERTROCKS": return null;
+			case "P_FORRESTDRY": return "grass";
+			case "P_SPARSEFLOWERS": return "grass";
+			case "P_BUILDINGSITE": return "dirt";
+			case "P_DOCKLANDS": return null;
+			case "P_INDUSTRIAL": return null;
+			case "P_INDUSTJETTY": return "metal";
+			case "P_CONCRETELITTER": return null;
+			case "P_ALLEYRUBISH": return "dirt";
+			case "P_JUNKYARDPILES": return "dirt";
+			case "P_JUNKYARDGRND": return "dirt";
+			case "P_DUMP": return "dirt";
+			case "P_CACTUSDENSE": return "dirt";
+			case "P_AIRPORTGRND": return null;
+			case "P_CORNFIELD": return "grass";
+			case "P_GRASSLIGHT": return "grass";
+			case "P_GRASSLIGHTER": return "grass";
+			case "P_GRASSLIGHTER2": return "grass";
+			case "P_GRASSMID1": return "grass";
+			case "P_GRASSMID2": return "grass";
+			case "P_GRASSDARK": return "grass";
+			case "P_GRASSDARK2": return "grass";
+			case "P_GRASSDIRTMIX": return "grass";
+			case "P_RIVERBEDSTONE": return "water";
+			case "P_RIVERBEDSHALLOW": return "water";
+			case "P_RIVERBEDWEEDS": return "grass";
+			case "P_SEAWEED": return "water";
+			case "DOOR": return "wood";
+			case "PLASTICBARRIER": return "plastic";
+			case "PARKGRASS": return "grass";
+			case "STAIRSSTONE": return null;
+			case "STAIRSMETAL": return "metal";
+			case "STAIRSCARPET": return "fabric";
+			case "FLOORMETAL": return "metal";
+			case "FLOORCONCRETE": return null;
+			case "BIN_BAG": return "plastic";
+			case "THIN_METAL_SHEET": return "metal";
+			case "METAL_BARREL": return "metal";
+			case "PLASTIC_CONE": return "plastic";
+			case "PLASTIC_DUMPSTER": return "plastic";
+			case "METAL_DUMPSTER": return "metal";
+			case "WOOD_PICKET_FENCE": return "wood";
+			case "WOOD_SLATTED_FENCE": return "wood";
+			case "WOOD_RANCH_FENCE": return "wood";
+			case "UNBREAKABLE_GLASS": return "glass";
+			case "HAY_BALE": return "grass";
+			case "GORE": return "flesh";
+			case "RAILTRACK": return "metal";
 			default: return null;
 		}
 	}

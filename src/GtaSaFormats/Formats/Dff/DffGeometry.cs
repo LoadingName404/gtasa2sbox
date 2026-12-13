@@ -78,6 +78,8 @@ public sealed class DffGeometry
 	public bool HasBreakable { get; internal set; }
 	/// <summary>Datos crudos del Breakable PLG (objetos rompibles; los usará quien porte <c>BreakablePlugin</c>).</summary>
 	public byte[] BreakableData { get; internal set; }
+	/// <summary>El Breakable PLG decodificado (tarea 02o, <see cref="DffBreakable"/>), o null si la geometría no lo trae.</summary>
+	public DffBreakable ReadBreakable() => HasBreakable ? DffBreakable.Parse( BreakableData ) : null;
 	public uint LibraryVersion { get; internal set; }
 
 	public bool IsNative => (Flags & DffGeometryFlags.Native) != 0;

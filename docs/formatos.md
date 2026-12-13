@@ -414,3 +414,36 @@ Uso (olas, render, nivel en un punto): [agua.md](agua.md). Lector: port de la le
 ```
 GtaSaTool water-dump [carpeta] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]
 ```
+
+## object.dat — `Formats/Data/ObjectDat.cs` (tarea 02o)
+
+Física y daño de los objetos dinámicos del mapa (`CObjectData::Initialise`, 0x5B5360). Se lee en el **primer IPL** de
+`gta.dat` (los IDE ya están cargados: el nombre se busca con `CModelInfo::GetModelInfo`, en todas las secciones del IDE,
+también `cars`/`peds`/`weap`/`hier`).
+
+- Antes de leer, cinco entradas por defecto (0–4): masa 99999, giro 99999, aire 0,99, elasticidad 0,1, flotación 1599,98,
+  uproot 0, multiplicador de daño 1; las 1–4 cambian solo `CameraAvoid` y la respuesta especial (valla, granada).
+- `LoadLine`: comas y caracteres de control pasan a espacio; `;` salta la línea; **`*` corta la lectura** (en la versión de
+  Steam la línea `*********melee weapons` corta en la línea 1232: las armas de mano no se leen).
+- `sscanf( "%s %f %f %f %f %f %f %f %d %d %d %d %d %f %f %f %s %f %f %f %f %f %d %d" )`: modelo, masa, masa de giro, aire,
+  elasticidad, % sumergido (flotación = 100 / % × masa / 125), uproot limit, multiplicador de daño, efecto de daño (0 nada,
+  1 cambiar a `_dam`, 20 destrozar, 21 cambiar y después destrozar, 200 romper, 202 romper y quitar), respuesta especial (1
+  farola, 2 caja chica, 3 caja grande, 4 valla, 5 granada, 6 puerta batiente, 7 puerta con llave, 8 colgante, 9 bola de
+  pool), evitar cámara, explota, tipo de fx (1 al golpe, 2 al destruirse, 3 ambos), offset del fx (x < −500 = en el punto
+  del golpe), nombre del fx, multiplicador de destrozo, velocidad de rotura (x, y, z, azar), rotura por bala (1 sí, 2
+  destrozable × multiplicador), chispas. El juego exige ≥ 13 campos.
+- Deduplicado con `operator==` (atajo para las entradas 0–3): modelos con los mismos valores comparten entrada; tope 160.
+  Un modelo con entrada es `CDummyObject` → `CObject`; sin entrada, `CBuilding`.
+- Instalación de Steam: 995 líneas de datos, 869 con modelo, **156 entradas**, 869 modelos dinámicos (417 inamovibles: masa
+  ≥ 99998); 16 006 instancias dinámicas en el mapa (12 473 de modelos rompibles). Validado con
+  `_scripts/objectdat_validate.py` (el `sscanf` real de `msvcrt`): 20 895 valores, 0 distintos.
+
+## Breakable PLG — `Formats/Dff/DffBreakable.cs` (tarea 02o)
+
+Extensión de geometría `0x0253F2FD` (`BreakableStreamRead`, 0x59CEC0): la malla en la que se parte un objeto rompible
+(efecto 200/202). `u32` cabecera (0 = sin datos) y el `BreakInfo_t` de 32 bits (0x34 B): regla de posición `u32`@0 (0 =
+origen del objeto, 1 = centro de la caja del COL), vértices `u16`@4, triángulos `u16`@0x14, materiales `u16`@0x20 (el resto
+son punteros que el juego rehace). Después, seguidos: posiciones (3 float), UV (2 float), color (RGBA), triángulos (3 `u16`),
+material por triángulo (`u16`), nombres de textura y de máscara (32 B cada uno) y color de material (3 float, 0–1).
+En la instalación: 264 geometrías con Breakable en 14 856 DFF (172 de los 351 modelos dinámicos del mapa; hasta 702
+triángulos y 92 materiales). Validado contra DragonFF (`ExtensionBreakable`) con `_scripts/breakable_validate.py`: 0 distintas.

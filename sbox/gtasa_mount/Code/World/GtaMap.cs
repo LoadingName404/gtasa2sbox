@@ -101,6 +101,12 @@ public static class GtaMap
 	/// <summary>Tamaño en el IMG de <c>nombre.dff</c> o <c>nombre.txd</c> (0 si no está o el mapa no se leyó).</summary>
 	public static long ImgEntrySize( string name ) => _files?.EntrySize( name ) ?? 0;
 
+	/// <summary>02o: un archivo suelto de la instalación (<c>data/object.dat</c>…), o null si no está o el mapa no se leyó.</summary>
+	public static byte[] ReadFile( string path ) => _files?.ReadFile( path );
+
+	/// <summary>02o: una entrada de <c>gta3.img</c>/<c>gta_int.img</c> (<c>nombre.dff</c>…), o null si no está o el mapa no se leyó.</summary>
+	public static byte[] ReadImgEntry( string name ) => _files?.ReadImgEntry( name );
+
 	/// <summary>Recurso del modelo de una definición del IDE (<see cref="DffIndex"/>).</summary>
 	public static string ModelPath( string model ) => $"mount://gtasa/models/{model.ToLowerInvariant()}.vmdl";
 

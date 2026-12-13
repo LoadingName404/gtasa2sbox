@@ -34,4 +34,12 @@ public static class GtaSpace
 	/// (suelos y calles contra techos). Al revés que los DFF (<see cref="FrontFaceCounterClockwise"/>).
 	/// </summary>
 	public const bool ColFrontFaceCounterClockwise = false;
+
+	/// <summary>
+	/// Paso de tiempo de la física del juego (<c>CTimer::ms_fTimeStep</c> = 1 a 50 cuadros por segundo): las velocidades del
+	/// juego son metros por paso (<c>m_vecMoveSpeed</c>), así que 1 unidad de velocidad = 50 m/s, y la gravedad 0,008 m/paso² =
+	/// 20 m/s². Las fuerzas e impulsos del juego (<c>ApplyMoveForce</c>, la "intensidad de daño" de un choque, el uproot limit
+	/// de <c>object.dat</c>) son masa × velocidad del juego: kg·m/s ÷ 50 (tarea 02o).
+	/// </summary>
+	public const float TimeStepSeconds = 1f / 50f;
 }

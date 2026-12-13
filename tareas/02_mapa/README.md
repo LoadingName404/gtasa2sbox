@@ -7,7 +7,8 @@ estado" quiere decir:
 - Sandbox puede elegir la escena y el jugador aparece en el mapa.
 - Se camina por todo el estado sin caer, sin huecos ni modelos sin textura, con la colisión y las superficies del
   juego.
-- Streaming como el juego pero con distancia de dibujo máxima: modelos normales siempre a la vista, LOD solo en el horizonte y sin popping (02k), sin tirones grandes.
+- Streaming como el juego con la distancia de dibujo al máximo **que permite el juego** (deslizador del menú en 1,8, niebla del
+  timecyc), LOD sin popping (02k), sin tirones grandes.
 - Hora del día, clima, cielo, niebla, agua, luces nocturnas e interiores como en el GTA SA original.
 
 Un chat por subtarea. **Este chat general** (el que creó la carpeta) coordina: reparte, revisa lo que entregan y
@@ -35,12 +36,12 @@ Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda
 | [02h](02h_agua.md) | Agua (`water.dat`, `CWaterLevel`) | sonnet / high | 02e, 02f | Hecho y probado por script (falta la prueba del usuario: comparar con el juego y nadar) |
 | [02i](02i_2dfx_luces.md) | 2DFX: coronas, luces, partículas fijas, `tobj` | sonnet / medium | 02e, 02g | Hecho y probado por script (falta la prueba del usuario; luces puntuales y partículas pendientes) |
 | [02j](02j_interiores.md) | Interiores y entradas ENEX | sonnet / medium | 02e | Hecho y probado por script (falta la prueba del usuario; sin vehículos ni peatones de interior) |
-| [02k](02k_rendimiento.md) | Rendimiento, **LOD sin popping y distancia máxima** (detalle siempre, niebla lejos) | opus / high | 02e, 02f, 02g | Pendiente (prioridad: lo reportó el usuario) |
+| [02k](02k_rendimiento.md) | Rendimiento, **LOD sin popping y distancia máxima del juego** (menú 1,8) | opus / high | 02e, 02f, 02g | Hecha y probada por script (falta la prueba del usuario y medir en el cliente) |
 | [02l](02l_vegetacion.md) | Hierba y objetos procedurales | sonnet / medium | 02e, 02c | Hecha |
 | [02m](02m_validacion.md) | Validación del mapa completo por zonas | sonnet / medium | 02e, 02f, 02g, 02h | Pendiente |
-| [02o](02o_objetos_dinamicos.md) | Objetos dinámicos y rompibles (`object.dat`, Breakable, física de s&box) | opus / high | 02e, 02c, 02k | Pendiente |
+| [02o](02o_objetos_dinamicos.md) | Objetos dinámicos y rompibles (`object.dat`, Breakable, física de s&box) | opus / high | 02e, 02c, 02k | Hecha (falta prueba del usuario) |
 | [02p](02p_texturas_animadas.md) | Texturas animadas (UV anim de los DFF) y objetos `anim` del IDE | sonnet / high | 02b, 02f, 02e | Pendiente |
-| [02n](02n_tabla_superficies.md) | Tabla superficies del juego → surfaces de s&box | qwen / low (supervisa sonnet) | 02c, 01f | Pendiente |
+| [02n](02n_tabla_superficies.md) | Tabla superficies del juego → surfaces de s&box | qwen / low (supervisa sonnet) | 02c, 01f | Hecha (falta compilar en el editor) |
 
 ## Orden sugerido
 1. 02a y 02d en paralelo (solo necesitan el lector IMG de la 01c).
