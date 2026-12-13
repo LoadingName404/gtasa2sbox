@@ -105,6 +105,7 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 		{
 			WorldShader.CancelPending();
 			SkyShader.CancelPending();
+			WaterShader.CancelPending();
 		}
 		if ( _root.IsValid() ) _root.Destroy();
 		_root = null;

@@ -395,3 +395,22 @@ Listas de clima por región (0x8D5EB0…0x8D5FB0) y viento por clima (0x8D5E50) 
 GtaSaTool timecyc-dump [carpeta] [--archivo timecycp.dat] [--tsv extracted/..] [--fila clima,hora]
 GtaSaTool timecyc-sim [carpeta] [--clima N] [--pos x,y,z] [--cada minutos]   # un día con el port (reloj, clima, timecyc, cielo)
 ```
+
+## water.dat — `Formats/Data/WaterDat.cs` (tarea 02h)
+
+Uso (olas, render, nivel en un punto): [agua.md](agua.md). Lector: port de la lectura de `CWaterLevel::WaterLevelInitialise`.
+
+- Texto. Primera línea `processed` (se ignora cualquier línea que no sea numérica). Cada polígono es una línea: 4 vértices (cuadrilátero)
+  o 3 (triángulo) × 7 valores `x y z flujoX flujoY olasGrandes olasChicas` y al final los flags (bit 0 = visible, bit 1 = profundidad limitada).
+- Steam: 307 polígonos (301 cuadriláteros y 6 triángulos), 1021 vértices únicos (por x, y, z), todas las coordenadas pares, flujo 0,
+  flags 1 (284), 3 (21) y 0 (2). `water1.dat` (alterna): 267 polígonos (261 + 6), todos invisibles.
+- Ninguna herramienta de la comunidad lo lee (solo gta-reversed): se validó contra una lectura independiente en Python.
+
+### Validación (2026-12-13)
+`python -I _scripts/water_validate.py`: mismos polígonos, vértices, flags, valores de olas y orden v0..v3 por (y, x) que el volcado de
+`GtaSaTool water-dump --tsv`; 1021 / 301 / 6 = los arreglos del juego; cobertura del mapa cada 20 m entre la estricta y la con bordes. OK.
+
+### GtaSaTool
+```
+GtaSaTool water-dump [carpeta] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]
+```

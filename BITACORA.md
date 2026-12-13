@@ -109,6 +109,19 @@ velocidad y clima son `ClientEditable` y van del host a los clientes. API para l
 parpadeo de estrellas a 25 Hz fijos, desvanecido de coronas en float, tamaño de sprites = FOV 70 en 4:3, degradado sin
 bordes de los planos, niebla mezclada en lineal, `AmbientLight` para lo que no es del juego.
 
+## Agua (tarea 02h)
+
+Hecho el 2026-12-13 (`docs/agua.md`, `docs/formatos.md` § water.dat). Lector `Formats/Data/WaterDat.cs`; port de `CWaterLevel` en
+`src/GtaSaFormats/Formats/Water/` (`GameWater`: tablas de 1021 vértices / 301 cuadriláteros / 6 triángulos como el juego, bloques de
+500 m, nivel con y sin olas y normal; `WaterGeometry`: agua plana + malla con olas de 2 m en ±48 m, desplazamiento de texturas).
+Mount: `Code/Water/` (`GtaWaterData` al montar, `WaterShader`, componente `GtaWater` en la escena de San Andreas) y
+`Assets/shaders/gtasa_water.shader` (dos capas de `waterclear256` de `particle.txd`, color y alfa del timecyc 02g, niebla de 02g).
+API: `GtaWater.TryGetWaterLevel( posSbox, out surfaceZ, out normal )`. Validado: `water_validate.py` (OK) y en el editor en Play
+(`_scripts/sbox/agua_capturas.py`: costa de Santa María, mar abierto, embalse, fuera del mundo; 74 FPS con agua / 75 sin ella).
+APROXIMACIONES: dos capas en un solo paso del shader, cuadrícula global de 2 m en vez de `BigPolySize`, sin fondo marino, estelas,
+reflejo del sol ni niebla bajo el agua, flujo no portado (0 en Steam), reloj propio. Nadar (decidido con el usuario): `GtaWaterVolumes`, un trigger `water`
++ `WaterVolume` por polígono (307) y 4 placas de mar fuera del mundo; el jugador de Sandbox entra en `MoveModeSwim` al caer al mar (probado en Play). Cajas de bbox, sin olas.
+
 ## Escena de San Andreas y streaming (tarea 02e)
 
 Paso 1 hecho el 2026-12-12 y paso 2 el 2026-12-13 (`docs/mapa.md`). `Code/World/`: `SanAndreasScene` (`SceneLoader`,
@@ -176,6 +189,9 @@ clases importados: los campos salen como offsets.
 | `GtaSaTool world-stream` | Simula el streaming y los LOD del juego (02e) en un recorrido: dibujados, LOD, pedidos, memoria, huecos | `GtaSaTool world-stream [carpeta] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov] [--farclip] [--hora] [--cada n]` |
 | `_scripts/sbox/mundo_recorrido.py` | 02e en Play: lleva al jugador de Grove Street al centro de LS y mide cuadro, GPU, objetos, huecos y suelo por tramo; capturas en `extracted/capturas/02e_recorrido/` | `python -I _scripts/sbox/mundo_recorrido.py [--vel m/s] [--tramo m]` |
 | `_scripts/sbox/mapa_capturas.py` | 02e en Play: cambia a la escena como el menú, comprueba que el jugador de Sandbox quedó en el suelo, capturas en `extracted/capturas/02e/` | `python -I _scripts/sbox/mapa_capturas.py [--solo caso] [--hora H]` |
+| `GtaSaTool water-dump` | Lee `water.dat`/`water1.dat`, arma `GameWater`, compara conteos con los arreglos del juego, niveles/olas en puntos y malla del cuadro (02h) | `GtaSaTool water-dump [carpeta] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]` |
+| `_scripts/water_validate.py` | Compara `water-dump --tsv` con una lectura independiente de `water.dat` (polígonos, vértices únicos, flags, olas, orden, cobertura) | `python -I _scripts/water_validate.py` (tras compilar `GtaSaTool` y volcar el tsv) |
+| `_scripts/sbox/agua_capturas.py` | 02h en Play: cámara sobre el agua en varios puntos, capturas en `extracted/capturas/02h/` y medida de FPS con/sin agua | `python -I _scripts/sbox/agua_capturas.py [--solo caso\|rendimiento] [--hora H] [--clima N]` |
 | `_scripts/link_formats.bat` | Junction `Code/Formats` → `src/GtaSaFormats/Formats` | ejecutarlo una vez |
 
 ## Dudas abiertas / pendientes
@@ -229,3 +245,8 @@ clases importados: los campos salen como offsets.
    (`SceneLoader.Shutdown` la destruye). Probado en el **cliente** con `sbox-cli --game facepunch.sandbox` (menú →
    remontar → abrir desde el menú, cancelar a 2/3/6 s con la compilación en curso, remontar ×3): sin crashes, shader del
    mundo en los modelos. **Confirmado por el usuario en el cliente (2026-12-13).**
+16. (02h) Volumen de agua hecho (nada con `MoveModeSwim`; falta que el usuario lo pruebe: salir del agua, entrar desde la orilla, barcos/vehículos
+   que flotan no están). `WaterVolume` es obsoleto en Sandbox (`WaterBody` dibuja su propia agua): si lo quitan, adaptar `GtaWaterVolumes`. Sin portar: fondo marino (`seabd32`) en los bordes del mundo, estelas/espuma, niebla y color
+   bajo el agua (`UnderWaterness`, 02g), reflejo del sol, flujo, `BigPolySize`. Falta comparar colores y olas con el juego original
+   (lo hace el usuario). Visto en las capturas, no es del agua: el terreno lejano sale en azul saturado (niebla del shader del mundo,
+   02f/02g) frente a un cielo gris azulado en el horizonte; revisar la mezcla de niebla con el cielo.

@@ -24,6 +24,7 @@ if ( args.Length == 0 )
 	Console.WriteLine( "  timecyc-sim [carpeta del juego] [--clima N] [--pos x,y,z] [--cada minutos]   simula un día: reloj, clima, timecyc y cielo (port de la 02g)" );
 	Console.WriteLine( "  world-zone [carpeta del juego] [--radio m] [--cerca m] [--pos x,y]   escena de San Andreas (02e): spawn, instancias cercanas y suelo bajo el spawn" );
 	Console.WriteLine( "  world-stream [carpeta del juego] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov g] [--farclip m] [--hora h] [--cada m]   streaming y LOD (02e paso 2): recorrido simulado desde Grove Street" );
+	Console.WriteLine( "  water-dump [carpeta del juego] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]   water.dat (02h): polígonos, niveles de agua, olas y geometría" );
 	return 0;
 }
 
@@ -56,6 +57,7 @@ switch ( args[0] )
 	case "render-survey": return RenderCommands.Survey( args[1..] );
 	case "timecyc-dump": return TimeCycCommands.Dump( args[1..] );
 	case "timecyc-sim": return TimeCycCommands.Sim( args[1..] );
+	case "water-dump": return WaterCommands.Dump( args[1..] );
 	case "world-zone": return WorldCommands.Zone( args[1..] );
 	case "world-stream": return StreamCommands.Stream( args[1..] );
 	default:

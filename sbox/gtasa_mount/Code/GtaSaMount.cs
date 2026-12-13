@@ -66,6 +66,11 @@ public sealed class GtaSaMount : BaseGameMount
 		var boxes = GtaWeatherData.Load( context, FileSystem );
 		Log.Info( $"[gtasa] timecyc.dat y {boxes} cajas tcyc leídos en {sw.ElapsedMilliseconds} ms" );
 
+		// Agua (02h): water.dat.
+		sw.Restart();
+		var water = GtaWaterData.Load( context, FileSystem );
+		Log.Info( $"[gtasa] water.dat: {water} polígonos de agua leídos en {sw.ElapsedMilliseconds} ms" );
+
 		// Escena (02e): San Andreas en la pantalla de mapas de s&box (mount://gtasa/maps/sanandreas.scene). El mapa (IDE/IPL)
 		// se lee al cargarla, no aquí.
 		context.Add( ResourceType.Scene, SanAndreasScene.ResourcePath, new SanAndreasScene() );

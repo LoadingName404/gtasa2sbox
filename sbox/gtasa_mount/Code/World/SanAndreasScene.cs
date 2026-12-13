@@ -11,6 +11,7 @@ namespace GtaSa.Mount;
 /// <item><c>SpawnPoint</c> en Grove Street frente a la casa de CJ (<see cref="SpawnChoice"/>, APROXIMACIÓN: elección de diseño).
 /// Sandbox asienta al jugador en el suelo (<c>SpawnPlacement.DropToFloor</c>, hasta 26 m).</item>
 /// <item><see cref="GtaTimeOfDay"/> (02g): sol, ambiente, niebla, cielo, exposición fija.</item>
+/// <item><see cref="GtaWater"/> (02h): el agua de <c>water.dat</c> con las olas del juego.</item>
 /// <item><see cref="GtaWorldStreamer"/>: el mundo abierto con el streaming y los LOD del juego; carga el suelo con colisión
 /// alrededor del spawn antes de soltar al jugador (<c>LoadScene</c>).</item>
 /// <item>Sin cámara: la trae Sandbox (ver el comentario en <see cref="BuildScene"/>).</item>
@@ -68,6 +69,8 @@ public sealed class SanAndreasScene : SceneLoader<GtaSaMount>
 
 		var time = new GameObject( root, true, "Hora y clima" ).AddComponent<GtaTimeOfDay>();
 		time.Hour = 12;
+
+		new GameObject( root, true, "Agua" ).AddComponent<GtaWater>();
 
 		var world = new GameObject( root, true, "Mundo" ).AddComponent<GtaWorldStreamer>();
 		world.SpawnGta = new Vector3( spawn.PosGta.X, spawn.PosGta.Y, spawn.PosGta.Z );

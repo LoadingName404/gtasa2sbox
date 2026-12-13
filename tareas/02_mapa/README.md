@@ -32,7 +32,7 @@ Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda
 | [02e](02e_escena_streaming.md) | **Paso 1: San Andreas en la pantalla de mapas de s&box** (escena, spawn, zona provisional). Paso 2: streaming y LOD portados | opus / high | 02b, 02c, 02d, 02f, 02g | Paso 1 hecho y confirmado; paso 2 hecho y probado por script (falta prueba del usuario) |
 | [02f](02f_shader_mundo.md) | Shader del mundo (prelight día/noche, alfa) | opus / high | 02b | Hecha |
 | [02g](02g_hora_clima_cielo.md) | `timecyc`, hora, clima, cielo, niebla | opus / high | 02f | Hecho (falta comparar con el juego) |
-| [02h](02h_agua.md) | Agua (`water.dat`, `CWaterLevel`) | sonnet / high | 02e, 02f | Pendiente |
+| [02h](02h_agua.md) | Agua (`water.dat`, `CWaterLevel`) | sonnet / high | 02e, 02f | Hecho y probado por script (falta la prueba del usuario: comparar con el juego y nadar) |
 | [02i](02i_2dfx_luces.md) | 2DFX: coronas, luces, partículas fijas, `tobj` | sonnet / medium | 02e, 02g | Pendiente |
 | [02j](02j_interiores.md) | Interiores y entradas ENEX | sonnet / medium | 02e | Pendiente |
 | [02k](02k_rendimiento.md) | Rendimiento y distancia de dibujo | opus / high | 02e, 02f | Pendiente |

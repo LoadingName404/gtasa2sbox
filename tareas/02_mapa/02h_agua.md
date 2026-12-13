@@ -20,5 +20,10 @@ toca: [sbox/gtasa_mount/Code/Water/, src/GtaSaFormats/Formats/Data/WaterDat.cs]
 `references/re/gta-reversed/source/game_sa/WaterLevel.cpp`, `Buoyancy.cpp`; `references/engine/reVC/src/render/WaterLevel.cpp`.
 
 ## Estado
-- [ ] water.dat
-- [ ] Agua visible en todo el mapa
+- [x] water.dat (lector `WaterDat.cs`, validado con `_scripts/water_validate.py`)
+- [x] Agua visible en todo el mapa (port de `CWaterLevel`, `GtaWater` + `gtasa_water.shader`; probada por script en el editor,
+  falta compararla con el juego original)
+- [x] API de nivel del agua: `GtaWater.TryGetWaterLevel` y `GameWater.GetWaterLevel`
+- [x] Volumen de agua para el jugador de Sandbox (decidido: nadar con el agua de Sandbox; `GtaWaterVolumes`, probado por script; falta prueba del usuario)
+
+Documentación: `docs/agua.md`. Mejoras gráficas (reflejos, refracción): no hechas.
