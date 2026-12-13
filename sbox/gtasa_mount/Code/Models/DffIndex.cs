@@ -60,7 +60,7 @@ static class DffIndex
 	{
 		var model = System.IO.Path.GetFileNameWithoutExtension( fileName ).ToLowerInvariant();
 		if ( !names.Add( model ) ) return false;
-		// TXD del modelo: lo dice el IDE (tarea 02d). Mientras tanto, null = buscar por nombre (ver ModelMaterials).
+		// TXD del modelo: null = el del IDE (IdeModelInfo, 02f) y sus padres; si no está en ningún IDE, por nombre (ModelMaterials).
 		context.Add( ResourceType.Model, $"models/{model}", new DffModelLoader( file, offset, size, model, null ) );
 		return true;
 	}

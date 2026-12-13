@@ -26,6 +26,9 @@ Estado técnico por sistema. Cada chat edita solo su sección, con cambios peque
 Esqueleto creado el 2026-12-10: `.sbproj` tipo `mount`, `GtaSaMount` (ident `gtasa`, AppID 12120, comprueba
 `models/gta3.img`, registra en el log qué ejecutable encontró). Todavía no registra recursos. Montado por la prueba de humo el 2026-12-10 (engine 26.12.08a): `instalado=True montado=True`.
 
+- 2026-12-12: registra la escena `mount://gtasa/maps/sanandreas.scene` (tarea 02e, ver su sección): San Andreas sale en
+  la pantalla de mapas de s&box (Mounts → GTA SA).
+
 ## Biblioteca de formatos (`src/GtaSaFormats`)
 
 Proyecto creado el 2026-12-10. **IMG v2 hecho** (`Formats/Img/ImgArchive.cs`, validado contra DragonFF en 6 IMG; `GtaSaTool img-list/img-extract`; ver `docs/formatos.md`). Orden previsto: IMG (01c, hecho) → TXD (02a, hecho) → DFF (02b, hecho) → COL (02c, hecho) → gta.dat/IDE/IPL
@@ -47,8 +50,8 @@ atómicos; Bin Mesh, prelight nocturno, 2DFX decodificado, MatFX, reflexión/esp
 (`_scripts/dff_validate.py`). **Ejes verificados:** GTA y s&box son dextrógiros con Z arriba y cara frontal antihoraria →
 solo escala metros→pulgadas (`GtaSpace` / `GtaSpaceSbox`), sin invertir triángulos. Mount:
 `mount://gtasa/models/<modelo>.vmdl` (14 876 en 17 ms), regla del juego para objetos (último atómico no `_dam`, sin su
-frame), prelight de día en `Color` y de noche en `TexCoord(4)`. Material **provisional** `complex` (sin luz horneada) hasta
-la 02f; TXD por nombre hasta que la 02d dé el del IDE. Probado en el editor (edificio, reja con alfa, árbol, cartel legible;
+frame), prelight de día en `Color` y de noche en `TexCoord(4)`. Material provisional `complex` reemplazado por el shader del mundo
+en la 02f (TXD ahora del IDE + `txdp`). Probado en el editor (edificio, reja con alfa, árbol, cartel legible;
 300 modelos sin error). APROXIMACIONES: normales suaves calculadas cuando el DFF no las trae; alpha test 0,5; TXD por nombre.
 
 ## Colisión / COL y superficies (tarea 02c)
@@ -77,6 +80,68 @@ cortan en su sección `path` como el juego; garajes sin nombre se descartan como
 IDE y `2dfx` quedan como filas crudas. **Rotación:** `RotationFile` es el cuaternión inverso; `RotationGame` = conjugado (derivado de
 `LoadObjectInstance`; falta verlo sobre el mapa en la 02e). No hay `IGameFiles` del mount todavía (lo escribe la 02e).
 
+## Shader del mundo (tarea 02f)
+
+Hecho el 2026-12-12 (`docs/shaders.md`, `docs/borealis.md`). `Assets/shaders/gtasa_world.shader` (módulo autónomo de
+Borealis, 5 combos de píxel podados, vértice sin combos ni globales): port del pipeline de edificios de PC (prelight
+día/noche con `GtaDNBalance`, `Amb` × `surfProps.ambient` si hay `rpGEOMETRYLIGHT`, color del material, negro sin
+prelight ni luz) y alfa del juego (mezcla + recorte en 140 / 100 DrawLast / 0 NoZBufferWrite, dos caras con
+DisableBackfaceCulling). `Code/Materials/`: `ModelMaterials` (reemplaza al provisional de la 02b, movido de `Models/`),
+`WorldShader` (compila en el hilo principal; los modelos lo esperan en `DffModelLoader.LoadAsync`), `GtaWorldLighting`
+(API de globales para la 02g), `IdeModelInfo` (flags y TXD del IDE al montar, 14 823 modelos, API mínima que la 02e
+puede reemplazar). Fuente incrustada: `_scripts/embed_mount_shaders.py` (correrlo tras cada cambio del `.shader`).
+Compila en el cliente en ~34 s. Probado en el editor: edificio, reja, árboles, Ammu-Nation de día y de noche; paso
+`shader` de la prueba de humo. APROXIMACIONES: luces de s&box sobre el albedo con escalas (`GtaPrelitLightScale` 0,
+`GtaObjectLightScale` 1, decidido con el usuario); `CutoutInsteadOfBlend` (02k); referencia de interiores sin portar.
+
+## Hora, clima y cielo (tarea 02g)
+
+Hecho el 2026-12-12 (`docs/cielo_clima.md`, `docs/formatos.md` § timecyc.dat). Lector `Formats/Data/TimeCyc.cs`
+(igual al `sscanf` de la CRT en las 184 filas, `_scripts/timecyc_validate.py`). Port de `CClock`, `CWeather`,
+`CColourSet`, `CTimeCycle` (cajas `tcyc` incluidas) y del cielo (`CClouds`, coronas del sol, `LightsMult`) en
+`src/GtaSaFormats/Formats/Weather/` (fuera de las carpetas de la tarea: va en la biblioteca para simularlo sin editor,
+`GtaSaTool timecyc-sim`). Mount: `Code/Weather/` (`GtaWeatherData` lee timecyc y cajas al montar, `SkyShader`,
+componente `GtaTimeOfDay`) y `Assets/shaders/gtasa_sky.shader`. El componente pone balance día/noche y ambiente del
+shader del mundo (02f), luz direccional fija del juego, `AmbientLight`, niebla lineal (horizonte, `FogStart`→`FarClip`),
+ZFar de la cámara, cielo propio en un `SkyBox2D` y Tonemapping lineal sin autoexposición. Hora, minuto, reloj detenido,
+velocidad y clima son `ClientEditable` y van del host a los clientes. API para la 02e: `GtaTimeOfDay.Current`,
+`FarClipMeters`, `LodDistMult`. APROXIMACIONES: `DirectionalMult` 1,0 (no está en el timecyc de PC), relámpagos y
+parpadeo de estrellas a 25 Hz fijos, desvanecido de coronas en float, tamaño de sprites = FOV 70 en 4:3, degradado sin
+bordes de los planos, niebla mezclada en lineal, `AmbientLight` para lo que no es del juego.
+
+## Escena de San Andreas y streaming (tarea 02e)
+
+Paso 1 hecho el 2026-12-12 y paso 2 el 2026-12-13 (`docs/mapa.md`). `Code/World/`: `SanAndreasScene` (`SceneLoader`,
+título "San Andreas", miniatura `loadscs/loadsc1`), `GtaWorldStreamer` (componente "Mundo"), `GtaMap` (`MapData` del mount
+por `MountGameFiles : IGameFiles`, leído al cargar la escena, ~0,5 s). Biblioteca `Formats/World/` (fuera de las carpetas de
+la tarea, como la 02g: se mide sin editor): `WorldRules` (área 0/13, rotación de `LoadObjectInstance`, invisibles con
+dist < 2, `tobj` por hora), `SpawnChoice`, `WorldLayout` (lo que dejan `LoadScene` + `LinkLods` + `CEntity::Add`: enlaces de
+LOD, edificios grandes, sectores de 50 m y listas de LOD de 200 m), `WorldScanner` (`CRenderer::ScanWorld`,
+`SetupEntityVisibility`/`SetupMapEntityVisibility`/`SetupBigBuildingVisibility`, `ProcessLodRenderLists`,
+`CStreaming::AddModelsToRequestList`/`AddLodsToRequestList`/`LoadScene`) y `StreamingMemory` (LRU de 50 MB,
+`CStreaming::Init2` pisa los 13 500 kB de `stream.ini`). La zona provisional del paso 1 (`ProvisionalZone`,
+`GtaProvisionalZone`) se borró.
+
+El streamer sigue a `Scene.Camera` con el far clip y `LodDistMult` de `GtaTimeOfDay`, carga en `OnLoad` lo que pide
+`LoadScene` en el spawn (colisión antes de soltar al jugador), y después un modelo a la vez (`Model.LoadAsync`, 6 ms de
+hilo principal) y crea/destruye un `GameObject` por instancia (3 ms por cuadro). Medido en Play (editor 26.12.11, Grove →
+Downtown, 985 m, `_scripts/sbox/mundo_recorrido.py`): 13,3 ms de mediana y p95 a pie, GPU 1,5 ms, ~2000 objetos y ~2000
+llamadas de dibujo, escaneo 0,85 ms, 0 huecos, jugador siempre en el suelo, ~1650 modelos en 49 MB; picos aislados de ~45
+ms. En el cliente (`sbox-cli --game`, abierto desde el menú) igual: 13,3 ms, GPU 3 ms, 0 huecos; abrir/cancelar/remontar
+sin errores. Con eso **un renderer por instancia** (como el juego), sin agrupar por celda. El streamer sigue al punto de
+aparición hasta que la cámara llega a 100 m de él (o 20 s): la de Sandbox tarda ~2,6 s en ponerse sobre el jugador en el
+cliente, y seguirla antes tiraba lo cargado (y la colisión) justo antes de soltar al jugador.
+
+APIs mínimas en archivos de otras tareas: `ColFile.ReadBounds`/`ColBounds` y `ColIndex.Bounds` (02c: caja del COL leída
+con el encabezado, 72 B), `GtaTimeOfDay.HasColours` y `FindFarClipForCoors` (02g: far clip antes del primer cuadro, como
+el juego antes de `LoadScene`), `GtaMap.ImgEntrySize` (tamaño del DFF/TXD para la memoria), `GtaSpaceSbox.ToSbox(GtaQuat)`
+y `HeadingToSbox` (02b).
+
+APROXIMACIONES: spawn en Grove Street (salida de la ENEX `CARLS` + 3 m, elección de diseño); círculo en vez de frustum; sin
+fundido (en la banda se ve el LOD; sin LOD se dibuja hasta el final); `tobj` fuera de hora sin dibujar; sin túneles ni
+oclusores; invisibles pedidos dentro de 80 m por su colisión y sin `object.dat`; todos los IPL binarios cargados; FOV del
+juego = horizontal 4:3 sacado del vertical de s&box; `acos(w)` recortado.
+
 ## Referencias (tarea 01)
 
 11 repos clonados el 2026-12-10 en `references/` (`docs/referencias.md`); re3/reVC desde un espejo, con permiso del usuario. gta-reversed pide el exe
@@ -96,12 +161,21 @@ clases importados: los campos salen como offsets.
 | Herramienta | Para qué | Cómo regenerar |
 |---|---|---|
 | `src/GtaSaTool` | Volcar y validar formatos | `dotnet build src/GtaSaTool -c Release` |
-| `_scripts/sbox/smoke_test.py` | Prueba de humo: se conecta al editor abierto (`sbox/sbox_project_base`) o abre uno, monta `gtasa` y lista avisos. Pasos en `_scripts/sbox/pasos/*.cs` (textura 02a: hecho, modelo 02b: hecho, colisión 02c: hecho, zona 02e, captura: aún PENDIENTE). Log en `_scripts/sbox/logs/` | `python -I _scripts/sbox/smoke_test.py [--play] [--solo montar] [--lista]` tras cada update de s&box |
+| `_scripts/sbox/smoke_test.py` | Prueba de humo: se conecta al editor abierto (`sbox/sbox_project_base`) o abre uno, monta `gtasa` y lista avisos. Pasos en `_scripts/sbox/pasos/*.cs` (textura 02a, modelo 02b, shader 02f, cielo 02g, colisión 02c, zona_mapa 02e: hechos; captura: aún PENDIENTE). Log en `_scripts/sbox/logs/` | `python -I _scripts/sbox/smoke_test.py [--play] [--solo montar] [--lista]` tras cada update de s&box |
 | `_scripts/ghidra/gtasa_decomp.py` | Ghidra headless de `gta_sa.exe`: `func <regex>` imprime el decompilado; `disasm`; `export`; `build` | `python -I _scripts/ghidra/gtasa_decomp.py build` (≈6 min; ver `docs/ghidra.md`) |
 | `_scripts/dff_validate.py` | Compara `dff-hash` con DragonFF (MD5 por geometría) | `python -I _scripts/dff_validate.py [N]` (tras compilar `GtaSaTool`) |
 | `_scripts/col_validate.py` | Compara `col-hash` con DragonFF (MD5 por bloque de cada modelo COL) | `python -I _scripts/col_validate.py` (tras compilar `GtaSaTool`) |
 | `_scripts/map_validate.py` | Compara `map-hash` (IDE/IPL) con DragonFF: nº y MD5 de instancias y definiciones por archivo | `python -I _scripts/map_validate.py` (tras compilar `GtaSaTool`) |
 | `_scripts/txd_validate.py` | Compara `txd-hash` con DragonFF (MD5 por mip) | `python -I _scripts/txd_validate.py` (tras compilar `GtaSaTool`) |
+| `GtaSaTool render-survey` | Cuenta flags del IDE, prelight, alfa de vértice/material/textura y MatFX de todos los modelos del mapa (02f) | `GtaSaTool render-survey [carpeta] [--ejemplos]` (≈25 s) |
+| `_scripts/embed_mount_shaders.py` | Incrusta `Assets/shaders/*.shader` en `Code/Materials/Generated/ShaderSources.cs` para el cliente | `python -I _scripts/embed_mount_shaders.py` tras cada cambio de un `.shader` |
+| `_scripts/timecyc_validate.py` | Compara `timecyc-dump --tsv` con el `sscanf` real de `msvcrt` (52 valores y campos leídos por fila) | `python -I _scripts/timecyc_validate.py [--archivo timecycp.dat]` (tras compilar `GtaSaTool`) |
+| `GtaSaTool timecyc-sim` | Simula un día con el port (reloj, clima, timecyc, cielo) en una posición | `GtaSaTool timecyc-sim [carpeta] [--clima N] [--pos x,y,z] [--cada minutos]` |
+| `_scripts/sbox/cielo_capturas.py` | Capturas de la 02g en Play (escena de prueba, horas y climas) en `extracted/capturas/02g/` | `python -I _scripts/sbox/cielo_capturas.py [--solo caso]` |
+| `GtaSaTool world-zone` | Escena de San Andreas sin editor (02e): spawn, instancias alrededor, suelo bajo el spawn con los COL | `GtaSaTool world-zone [carpeta] [--radio m] [--cerca m] [--pos x,y]` |
+| `GtaSaTool world-stream` | Simula el streaming y los LOD del juego (02e) en un recorrido: dibujados, LOD, pedidos, memoria, huecos | `GtaSaTool world-stream [carpeta] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov] [--farclip] [--hora] [--cada n]` |
+| `_scripts/sbox/mundo_recorrido.py` | 02e en Play: lleva al jugador de Grove Street al centro de LS y mide cuadro, GPU, objetos, huecos y suelo por tramo; capturas en `extracted/capturas/02e_recorrido/` | `python -I _scripts/sbox/mundo_recorrido.py [--vel m/s] [--tramo m]` |
+| `_scripts/sbox/mapa_capturas.py` | 02e en Play: cambia a la escena como el menú, comprueba que el jugador de Sandbox quedó en el suelo, capturas en `extracted/capturas/02e/` | `python -I _scripts/sbox/mapa_capturas.py [--solo caso] [--hora H]` |
 | `_scripts/link_formats.bat` | Junction `Code/Formats` → `src/GtaSaFormats/Formats` | ejecutarlo una vez |
 
 ## Dudas abiertas / pendientes
@@ -115,16 +189,43 @@ clases importados: los campos salen como offsets.
 4. (02b) Modelos que no son de objeto (vehículos, peds, objetos `anim` del IDE) son clumps con jerarquía: hoy el mount
    arma solo el atómico de objeto. Pendiente para sus fases (y la 02e para los `anim` del mapa). Los modelos `_dam`
    (206 DFF) no se registran todavía: `DffModelLoader.Build( …, damaged: true )` existe para quien los necesite.
-5. (02b → 02f) Cosas del render que el lector ya entrega y faltan en el shader: prelight día/noche, flag del IDE de "sin
-   culling de caras traseras" (árboles y rejas se ven de un solo lado), alfa y orden de dibujo del juego, reflexión/MatFX,
-   2º juego UV (2 389 geometrías; no se sube al vértice todavía).
+5. (02b → 02f) ~~Prelight día/noche, caras traseras, alfa~~ hechos en la 02f. Faltan: reflexión/MatFX envmap y
+   reflexión SA (propuesta en `tareas/README.md`), UV anim, 2º juego UV, y el orden de los DrawLast (el juego los ordena
+   por distancia).
+5b. ~~(02f) Cuánto sol de s&box sobre el prelight~~: decidido 0 con prelight, 1 sin prelight (2026-12-12).
+5c. (02f → 02e/02g/02j) La 02e pide la variante de desvanecido con `ModelMaterials.Get( …, fading: true )` (aditivo del IDE);
+   ~~la 02g pone `GtaDNBalance`, `GtaAmbient` y `GtaAmbientObj`~~ (hecho, `GtaTimeOfDay`); la 02j, referencia 0
+   en interiores. `IdeModelInfo` duplica la lectura de IDE que hará `MapData` (02e): reemplazarlo entonces.
 6. (02c) Colisión de vehículos: 214 DFF la traen incrustada (extensión `col` del clump) y `vehicles.col` solo tiene el
    `airtrain`; el mount aún no la lee (fase de vehículos). Peds y armas, igual (`weapons.col`).
-7. (02c) Falta probar a pie con el controlador de jugador de Sandbox en modo Play (la prueba usó esferas físicas); queda
-   para la 02e, que también debe decidir el COL por zona/IPL (`ColStore`) además de por nombre. Tras recompilar el mount,
+7. (02c) ~~Falta probar a pie con el controlador de jugador de Sandbox~~: en Play (02e) el jugador de Sandbox aparece y queda
+   apoyado en la colisión del COL (z 12,52 m en Grove Street). Falta caminar (lo prueba el usuario). La 02e (paso 2) debe
+   decidir el COL por zona/IPL (`ColStore`) además de por nombre. Tras recompilar el mount,
    el editor conserva los cargadores viejos (`LECCIONES_NFSC.md` §1.6): reiniciar para que `mount://…vmdl` lleve colisión.
 8. (02c → 02n) `SurfaceMap.Sbox()` está vacío: la 02n lo llena con las 179 superficies (`SurfaceTable.Names`).
-9. (02d → 02e) `IGameFiles` para el mount (archivos sueltos + `gta3.img`/`gta_int.img` por la misma interfaz) y verificar sobre el mapa que
-   `IplInstance.RotationGame` (conjugado) orienta bien los edificios. 5 IPL del IMG no cuelgan de ningún texto (`crack`, `carter`,
-   `barriers1/2`, `truthsfarm`): decidir si Sandbox los quiere (los carga el script de misiones).
+9. (02d → 02e) ~~`IGameFiles` para el mount~~ (`MountGameFiles`, 02e) y ~~la rotación~~: verificada sobre el mapa en Grove Street
+   (capturas aéreas de `mapa_capturas.py`: casas, calles y autopista alineadas). Ojo: el juego **no** usa siempre el conjugado;
+   con |x|,|y| ≤ 0,05 aplana a solo rumbo (`WorldRules.EntityRotation`). 5 IPL del IMG no cuelgan de ningún texto (`crack`,
+   `carter`, `barriers1/2`, `truthsfarm`): decidir si Sandbox los quiere (los carga el script de misiones; paso 2 de la 02e).
 10. (02d) `occl`, `cull`, `auzo`, `tcyc`, `enex`, `grge` y `cars` se leen y cuentan, pero ningún sistema los usa aún (cada uno es de su fase).
+11. (02g) Sin portar: túneles y bajo el agua (`InTunnelness`/`UnderWaterness`, cull zones: dependen de 02e/02h), colores
+   extra de interiores (02j), nubes volumétricas y de abajo, destellos de lente, partículas de lluvia/arena y calima,
+   trueno. `DirectionalMult` del timecyc de PC no existe: se usa 1,0 (APROXIMACIÓN).
+12. (02g → 02e) ~~El streamer debe leer `FarClipMeters` y `LodDistMult`~~: los lee (2026-12-13).
+13. (02e) Paso 2 hecho (streamer, LOD ↔ detalle, memoria). Falta: objetos de `object.dat` (dummies → `CObject`, 02k), cruce
+   de tren, vidrios (`CGlass`), IPL que quita/pone el script, fundido de LOD (necesita alfa por instancia en el shader del
+   mundo, 02f), túneles y oclusores (`CCullZones`, `occl`), IPL binarios por zonas (`CIplStore`). Picos de ~45 ms al armar
+   un modelo grande en el hilo principal: si molestan, parsear el DFF/COL en un hilo de trabajo (`DffModelLoader`, 02b).
+14. (02e) Avisos vistos al cargar Grove Street: `nitelites_lae2: texturas no encontradas: nitwin01_LA_m` (un `tobj` de luces
+   nocturnas; revisar el TXD que le toca, 02a/02f). Y el paso `modelo` de la prueba de humo pasa los 600 s de
+   `--request-timeout` de `sbox-cli` con el editor en frío (2026-12-12): correrlo solo con el editor ya caliente o subir el límite.
+15. (02e) ~~El cliente se cerraba o se trababa al abrir "San Andreas"~~ (crashes 6120eb6f, 6d376f70, aa4dcbfc y otros,
+   2026-12-12/13; todos `ObjectDisposedException` sin capturar). Causa: los shaders del mundo y del cielo se compilaban en
+   `Mount()`, que corre en el menú; al abrir/cancelar una partida `GameInstance.Shutdown` llama a `GameShaders.Shutdown`
+   (cancela y **libera** el token de las compilaciones en curso y borra `.source2/shadercache/compiled`): la compilación
+   quedaba colgada (carga trabada en 96–98 %) o reventaba al cancelar, y un fallo quedaba guardado como "sin shader".
+   Arreglo (`Code/Materials/MountShader.cs`, toca 02f/02g): compilar al pedirlo la escena, token propio cancelado al
+   destruirse el mundo, reintento si lo interrumpe el apagado. Además la miniatura ahora es una textura propia
+   (`SceneLoader.Shutdown` la destruye). Probado en el **cliente** con `sbox-cli --game facepunch.sandbox` (menú →
+   remontar → abrir desde el menú, cancelar a 2/3/6 s con la compilación en curso, remontar ×3): sin crashes, shader del
+   mundo en los modelos. **Confirmado por el usuario en el cliente (2026-12-13).**

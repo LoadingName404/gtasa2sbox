@@ -16,12 +16,16 @@ static class ColIndex
 {
 	static string[] ImgFiles => new[] { "models/gta3.img", "models/gta_int.img" };
 
-	/// <summary>Dónde está el COL de un modelo: archivo de la instalación, posición del encabezado y tamaño total.</summary>
+	/// <summary>
+	/// Dónde está el COL de un modelo: archivo de la instalación, posición del encabezado y tamaño total, y sus cajas
+	/// envolventes (las lee el escaneo junto con el encabezado; las usa el mundo de la 02e: sectores y distancia de dibujo).
+	/// </summary>
 	public readonly struct Location
 	{
 		public readonly string File;
 		public readonly long Offset, Size;
-		public Location( string file, long offset, long size ) { File = file; Offset = offset; Size = size; }
+		public readonly ColBounds? Bounds;
+		public Location( string file, long offset, long size, ColBounds? bounds ) { File = file; Offset = offset; Size = size; Bounds = bounds; }
 	}
 
 	// No readonly: el hotload conserva los readonly viejos (LECCIONES_NFSC.md §5.4).
@@ -30,6 +34,9 @@ static class ColIndex
 	public static int Count => _byName.Count;
 
 	public static bool TryGet( string model, out Location loc ) => _byName.TryGetValue( model.ToLowerInvariant(), out loc );
+
+	/// <summary>Cajas envolventes del COL de un modelo (02e), o null si no tiene COL.</summary>
+	public static ColBounds? Bounds( string model ) => TryGet( model, out var loc ) ? loc.Bounds : null;
 
 	public static int Register( MountContext context, BaseFileSystem fs )
 	{
@@ -72,18 +79,23 @@ static class ColIndex
 		return _byName.Count;
 	}
 
-	/// <summary>Recorre los modelos de un archivo COL leyendo solo sus encabezados (se detiene en el relleno final).</summary>
+	/// <summary>
+	/// Recorre los modelos de un archivo COL leyendo solo sus encabezados y cajas envolventes (72 B: 02e) y se detiene en el
+	/// relleno final.
+	/// </summary>
 	static void ScanFile( Stream stream, string file, long start, long length, string label, MountContext context )
 	{
-		var header = new byte[32];
+		var header = new byte[ColFile.HeaderAndBoundsSize];
 		long pos = 0;
-		while ( pos + header.Length <= length )
+		while ( pos + 32 <= length )
 		{
 			stream.Seek( start + pos, SeekOrigin.Begin );
+			var want = (int)Math.Min( header.Length, length - pos );
+			Array.Clear( header );
 			var got = 0;
-			while ( got < header.Length )
+			while ( got < want )
 			{
-				var n = stream.Read( header, got, header.Length - got );
+				var n = stream.Read( header, got, want - got );
 				if ( n <= 0 ) throw new InvalidDataException( $"{file} truncado." );
 				got += n;
 			}
@@ -95,7 +107,8 @@ static class ColIndex
 				break;
 			}
 			// Nombre ya registrado: gana el primero.
-			_byName.TryAdd( h.Value.Name.ToLowerInvariant(), new Location( file, start + pos, h.Value.Size ) );
+			var bounds = h.Value.Size >= ColFile.HeaderAndBoundsSize ? ColFile.ReadBounds( header, 0 ) : null;
+			_byName.TryAdd( h.Value.Name.ToLowerInvariant(), new Location( file, start + pos, h.Value.Size, bounds ) );
 			pos += h.Value.Size;
 		}
 	}

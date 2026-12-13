@@ -72,4 +72,12 @@ el README de su categoría.
 
 ## Propuestas
 
-(vacío)
+- (02f) **Reflexiones de edificios:** portar la etapa MatFX envmap / reflexión SA de `CustomPipeRenderCB` (269 materiales
+  con envmap, 2 686 con reflexión SA: vidrios de rascacielos) y la animación UV (29). Ver `docs/shaders.md` → Pendiente.
+- (02g) **Cielo completo:** nubes volumétricas (`CClouds::VolumetricCloudsRender`, `cloudhigh`), nubes de abajo vistas
+  desde altura (`RenderBottomFromHeight`, `cloudmasked`), niebla móvil (`MovingFog`), estela de estrella fugaz y
+  destellos de lente del sol (`CCoronas` flare). Ver `docs/cielo_clima.md` → Cielo.
+- (02g) **Efectos de clima:** lluvia y tormenta de arena (partículas, gotas en pantalla), calima (`HeatHaze`), trueno
+  (cuando haya audio) y opción de fases de la luna (en PC no funcionan; SilentPatch las arregla).
+- (02g → 02e/02h/02j) Túneles y cull zones (`InTunnelness`, sin lluvia), bajo el agua (`UnderWaterness`, colores
+  `UNDERWATER`), colores extra de interiores (`SetConstantParametersForPostFX`/`ExtraColour` al entrar a un interior).

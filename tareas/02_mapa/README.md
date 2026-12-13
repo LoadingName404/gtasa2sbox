@@ -14,6 +14,9 @@ Un chat por subtarea. **Este chat general** (el que creó la carpeta) coordina: 
 mantiene este README. Para empezar una: *"lee tareas/02_mapa/02X_xxx.md y empieza"*.
 
 ## Regla de la categoría
+El usuario prueba el mapa **en s&box de verdad a medida que se arma**: desde el paso 1 de la 02e, cada subtarea
+que agregue algo visible termina diciendo cómo verlo eligiendo "San Andreas" en la pantalla de mapas.
+
 Comportamiento 1:1 con el juego (qué se carga, cuándo, a qué distancia, con qué luz) portado de gta-reversed y reVC.
 Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda mejora o aproximación se marca
 `APROXIMACIÓN:` y se consulta si cambia lo que se ve al jugar.
@@ -26,9 +29,9 @@ Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda
 | [02b](02b_dff.md) | DFF → modelos + conversión de ejes | opus / high | 02a | Hecha |
 | [02c](02c_col.md) | COL → colisión + superficies del juego | sonnet / high | 02b | Hecha |
 | [02d](02d_ide_ipl.md) | `gta.dat`, IDE, IPL de texto y binarios, censo del mapa | sonnet / medium | 01c | Hecho |
-| [02e](02e_escena_streaming.md) | Escena de San Andreas, streaming y LOD portados | opus / high | 02b, 02c, 02d | Pendiente |
-| [02f](02f_shader_mundo.md) | Shader del mundo (prelight día/noche, alfa) | opus / high | 02b | Pendiente |
-| [02g](02g_hora_clima_cielo.md) | `timecyc`, hora, clima, cielo, niebla | opus / high | 02f | Pendiente |
+| [02e](02e_escena_streaming.md) | **Paso 1: San Andreas en la pantalla de mapas de s&box** (escena, spawn, zona provisional). Paso 2: streaming y LOD portados | opus / high | 02b, 02c, 02d, 02f, 02g | Paso 1 hecho y confirmado; paso 2 hecho y probado por script (falta prueba del usuario) |
+| [02f](02f_shader_mundo.md) | Shader del mundo (prelight día/noche, alfa) | opus / high | 02b | Hecha |
+| [02g](02g_hora_clima_cielo.md) | `timecyc`, hora, clima, cielo, niebla | opus / high | 02f | Hecho (falta comparar con el juego) |
 | [02h](02h_agua.md) | Agua (`water.dat`, `CWaterLevel`) | sonnet / high | 02e, 02f | Pendiente |
 | [02i](02i_2dfx_luces.md) | 2DFX: coronas, luces, partículas fijas, `tobj` | sonnet / medium | 02e, 02g | Pendiente |
 | [02j](02j_interiores.md) | Interiores y entradas ENEX | sonnet / medium | 02e | Pendiente |
@@ -40,7 +43,9 @@ Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda
 ## Orden sugerido
 1. 02a y 02d en paralelo (solo necesitan el lector IMG de la 01c).
 2. 02b; después 02c y 02f en paralelo.
-3. 02e (aquí el mapa ya se puede caminar), con 02n cuando la 02c tenga la lista de superficies.
+3. **02e, paso 1: el mapa aparece en la pantalla de mapas de s&box** y se camina por una zona provisional. Desde ahí
+   cada subtarea se prueba en el juego real. Después el paso 2 (todo el mapa con streaming y LOD), con 02n cuando
+   haga falta.
 4. 02g; después 02h, 02i, 02j y 02k en paralelo si no tocan los mismos archivos.
 5. 02l como pulido y 02m para cerrar el hito.
 

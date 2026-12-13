@@ -30,9 +30,22 @@ public struct GtaModelVertex
 /// <param name="offset">Posición del DFF dentro del archivo.</param>
 /// <param name="length">Tamaño en bytes (en un IMG, redondeado al sector).</param>
 /// <param name="model">Nombre del modelo (el DFF sin extensión, en minúsculas).</param>
-/// <param name="txd">TXD del IDE, o null para buscar por nombre (<see cref="ModelMaterials.ResolveTxd"/>).</param>
+/// <param name="txd">TXD del IDE, o null para tomarlo de <see cref="IdeModelInfo"/> (<see cref="ModelMaterials.ResolveTxd"/>).</param>
 public sealed class DffModelLoader( string file, long offset, long length, string model, string txd ) : ResourceLoader<GtaSaMount>
 {
+	/// <summary>
+	/// Pedido con <c>Model.LoadAsync</c> (el streaming, el menú de Sandbox): espera al shader del mundo (02f) para que los
+	/// materiales no salgan con el respaldo. s&amp;box cachea el modelo por ruta: lo que se arme antes de tener el shader
+	/// queda con complex hasta reiniciar.
+	/// </summary>
+	protected override async Task<object> LoadAsync()
+	{
+		await WorldShader.LoadAsync();
+		await GameTask.MainThread();
+		return Load();
+	}
+
+	/// <summary>Pedido con <c>Model.Load</c>: se arma ya, con el shader del mundo si está compilado (si no, complex).</summary>
 	protected override object Load()
 	{
 		DffFile dff;
@@ -92,6 +105,7 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 		{
 			var remap = new Dictionary<int, int>();
 			var verts = new List<GtaModelVertex>();
+			var vertexAlpha = false; // alfa de prelight < 255 en algún vértice de la malla (el juego mezcla esa malla)
 			var indices = new List<int>();
 			BBox bounds = default;
 			foreach ( var t in tris )
@@ -106,6 +120,7 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 						ni = verts.Count;
 						remap[vi] = ni;
 						verts.Add( Vertex( g, vi, posSbox, normals, tangents, uv ) );
+						vertexAlpha |= (g.Prelit != null && g.Prelit[vi].A < 255) || (g.NightColors != null && g.NightColors[vi].A < 255);
 						bounds = ni == 0 ? new BBox( posSbox[vi], posSbox[vi] ) : bounds.AddPoint( posSbox[vi] );
 					}
 					indices.Add( ni );
@@ -113,7 +128,7 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 			}
 			if ( indices.Count == 0 ) continue;
 
-			var material = ModelMaterials.Get( g.Materials[m], model, txd, g.ModulateMaterialColor, out var found );
+			var material = ModelMaterials.Get( g, g.Materials[m], model, txd, vertexAlpha, out var found );
 			if ( !found ) missing.Add( g.Materials[m].Texture?.Name ?? "?" );
 			var mesh = new Mesh( material );
 			mesh.CreateVertexBuffer( verts.Count, verts );

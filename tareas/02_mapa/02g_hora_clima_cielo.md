@@ -24,6 +24,14 @@ toca: [sbox/gtasa_mount/Code/Weather/, src/GtaSaFormats/Formats/Data/TimeCyc.cs]
 `references/engine/reVC/src/render/Timecycle.cpp`, `Clouds.cpp`.
 
 ## Estado
-- [ ] timecyc leído
-- [ ] Hora y clima portados
-- [ ] Cielo y niebla
+- [x] timecyc leído (2026-12-12): `Formats/Data/TimeCyc.cs`, igual al `sscanf` de la CRT en las 184 filas
+  (`_scripts/timecyc_validate.py`); `GtaSaTool timecyc-dump`.
+- [x] Hora y clima portados: `CClock`, `CWeather`, `CColourSet`, `CTimeCycle` (con cajas `tcyc`) en
+  `Formats/Weather/` (`GtaSaTool timecyc-sim`); componente `GtaTimeOfDay` con hora, minuto, reloj, velocidad y clima
+  `ClientEditable` sincronizados desde el host; luz direccional, ambiente del shader del mundo (02f), API de distancia
+  de dibujo y LOD para la 02e.
+- [x] Cielo y niebla: `gtasa_sky.shader` (degradado, sol con dos coronas, luna, estrellas R*, nubes bajas, arco iris),
+  niebla lineal de RW, ZFar, Tonemapping lineal sin autoexposición. Paso `cielo` de la prueba de humo OK y capturas en
+  Play (`_scripts/sbox/cielo_capturas.py`). Falta que el usuario lo compare con el juego.
+- Pendiente (propuestas en `tareas/README.md`): nubes volumétricas y de abajo, destellos del sol, lluvia/arena/calima,
+  túneles, bajo el agua e interiores. Detalle en `docs/cielo_clima.md`.

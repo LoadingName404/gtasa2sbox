@@ -19,6 +19,11 @@ if ( args.Length == 0 )
 	Console.WriteLine( "  col-hash <ruta.col | img:nombre.col> ...   MD5 por bloque de cada modelo (para validar contra DragonFF)" );
 	Console.WriteLine( "  map-census [carpeta del juego] [--list] [--tsv extracted/..]   gta.dat + IDE + IPL (texto y binarios): instancias, modelos sin DFF/TXD, LOD rotos" );
 	Console.WriteLine( "  surf-dump [carpeta del juego]   surfinfo.dat + surfaud.dat + surface.dat" );
+	Console.WriteLine( "  render-survey [carpeta del juego] [--ejemplos]   flags de render del IDE, materiales y alfa de texturas (shader del mundo)" );
+	Console.WriteLine( "  timecyc-dump [carpeta del juego] [--archivo timecycp.dat] [--tsv extracted/..] [--fila clima,hora]   timecyc.dat: avisos, resumen y valores del sscanf" );
+	Console.WriteLine( "  timecyc-sim [carpeta del juego] [--clima N] [--pos x,y,z] [--cada minutos]   simula un día: reloj, clima, timecyc y cielo (port de la 02g)" );
+	Console.WriteLine( "  world-zone [carpeta del juego] [--radio m] [--cerca m] [--pos x,y]   escena de San Andreas (02e): spawn, instancias cercanas y suelo bajo el spawn" );
+	Console.WriteLine( "  world-stream [carpeta del juego] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov g] [--farclip m] [--hora h] [--cada m]   streaming y LOD (02e paso 2): recorrido simulado desde Grove Street" );
 	return 0;
 }
 
@@ -48,6 +53,11 @@ switch ( args[0] )
 	case "map-census": return MapCommands.Census( args[1..] );
 	case "map-hash": return MapCommands.Hash( args[1..] );
 	case "surf-dump": return ColCommands.SurfDump( args[1..] );
+	case "render-survey": return RenderCommands.Survey( args[1..] );
+	case "timecyc-dump": return TimeCycCommands.Dump( args[1..] );
+	case "timecyc-sim": return TimeCycCommands.Sim( args[1..] );
+	case "world-zone": return WorldCommands.Zone( args[1..] );
+	case "world-stream": return StreamCommands.Stream( args[1..] );
 	default:
 		Console.Error.WriteLine( $"Comando desconocido: {args[0]}" );
 		return 1;

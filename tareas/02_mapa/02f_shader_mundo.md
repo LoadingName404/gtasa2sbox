@@ -22,6 +22,10 @@ toca: [sbox/gtasa_mount/Assets/shaders/, sbox/gtasa_mount/Code/Materials/, _scri
 `references/re/gta-reversed/source/game_sa/Pipelines/` (pipelines de edificios y de autos), `VisibilityPlugins.cpp`, `references/engine/librw`.
 
 ## Estado
-- [ ] Shader con prelight día/noche
-- [ ] Alfa correcto (árboles, rejas, vidrios)
-- [ ] Fuente incrustada
+- [x] Shader con prelight día/noche (`Assets/shaders/gtasa_world.shader`; globales con `GtaWorldLighting` para la 02g)
+- [x] Alfa correcto (árboles, rejas, vidrios): mezcla + recorte en 140/100 como el juego, dos caras con el flag del IDE.
+  Probado en el editor (rejas, árboles, edificios); falta que el usuario lo compare en juego.
+- [x] Fuente incrustada (`_scripts/embed_mount_shaders.py` → `Code/Materials/Generated/ShaderSources.cs`)
+- [x] Material provisional de la 02b reemplazado (`Code/Materials/ModelMaterials.cs`); TXD del IDE + `txdp`
+- [x] Cuánto sol de s&box sobre la luz horneada: decidido con el usuario (2026-12-12): 0 con prelight, 1 sin prelight
+- Pendiente, fuera de alcance: MatFX envmap/reflexión SA, UV anim, 2º UV (ver `docs/shaders.md`)

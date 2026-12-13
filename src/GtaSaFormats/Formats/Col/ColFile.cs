@@ -56,6 +56,14 @@ public readonly struct ColFaceGroup
 }
 
 /// <summary>Un modelo de colisión de un archivo COL. Todo en el espacio del juego (metros).</summary>
+/// <summary>Cajas envolventes de un modelo de colisión (<c>CBoundingBox</c> y <c>CSphere</c> de <c>CColModel</c>), en metros del juego.</summary>
+public readonly struct ColBounds
+{
+	public readonly RwV3 Min, Max;
+	public readonly RwSphere Sphere;
+	public ColBounds( RwV3 min, RwV3 max, RwSphere sphere ) { Min = min; Max = max; Sphere = sphere; }
+}
+
 public sealed class ColModel
 {
 	public string Name;
@@ -158,6 +166,33 @@ public static class ColFile
 		while ( len < 22 && data[pos + 8 + len] != 0 ) len++;
 		var name = Encoding.ASCII.GetString( data, pos + 8, len );
 		return new ColHeader( name, BitConverter.ToUInt16( data, pos + 30 ), version, pos, size );
+	}
+
+	/// <summary>Bytes del encabezado más las cajas envolventes: lo que necesita <see cref="ReadBounds"/>.</summary>
+	public const int HeaderAndBoundsSize = HeaderSize + 40;
+
+	/// <summary>
+	/// Solo las cajas envolventes (caja y esfera) del modelo cuyo encabezado empieza en <paramref name="pos"/>, sin leer los
+	/// volúmenes: lo que el mundo necesita de cada modelo para los sectores (<c>CEntity::GetBoundRect</c>) y la distancia de
+	/// dibujo (<c>GetBoundRadius</c>). Necesita <see cref="HeaderAndBoundsSize"/> bytes. Null si no empieza con COLx.
+	/// </summary>
+	public static ColBounds? ReadBounds( byte[] data, int pos )
+	{
+		var h = ReadHeader( data, pos );
+		if ( h == null ) return null;
+		if ( h.Value.Size < HeaderAndBoundsSize || pos + HeaderAndBoundsSize > data.Length )
+			throw new InvalidDataException( $"COL '{h.Value.Name}': faltan las cajas envolventes." );
+		var r = new RwReader( data, pos + HeaderSize, pos + HeaderAndBoundsSize );
+		if ( h.Value.Version == ColVersion.Coll )
+		{
+			var radius = r.F32();
+			var center = V3( r );
+			return new ColBounds( V3( r ), V3( r ), new RwSphere( center, radius ) );
+		}
+		var min = V3( r );
+		var max = V3( r );
+		var c = V3( r );
+		return new ColBounds( min, max, new RwSphere( c, r.F32() ) );
 	}
 
 	/// <summary>Lee el modelo cuyo encabezado se obtuvo con <see cref="ScanHeaders"/> o <see cref="ReadHeader"/>.</summary>

@@ -35,8 +35,16 @@ public sealed class GtaSaMount : BaseGameMount
 	{
 		Log.Info( $"[gtasa] Montando GTA SA. Ejecutable: {DetectExecutable()}" );
 
-		// Texturas (02a): solo el índice de nombres; se decodifican al pedirlas (mount://gtasa/txd/<txd>/<textura>.vtex).
+		// Shaders del mundo (02f) y del cielo (02g): NO se compilan aquí. Montar pasa en el menú y la compilación no debe
+		// cruzar a la partida (MountShader): se compilan al pedirlos la escena (DffModelLoader, GtaTimeOfDay).
+
+		// Flags de render y TXD de los IDE (02f, para los materiales). Antes de los modelos.
 		var sw = System.Diagnostics.Stopwatch.StartNew();
+		var defs = IdeModelInfo.Load( context, FileSystem );
+		Log.Info( $"[gtasa] {defs} modelos del IDE leídos en {sw.ElapsedMilliseconds} ms" );
+
+		// Texturas (02a): solo el índice de nombres; se decodifican al pedirlas (mount://gtasa/txd/<txd>/<textura>.vtex).
+		sw.Restart();
 		var textures = TxdIndex.Register( context, FileSystem );
 		Log.Info( $"[gtasa] {textures} texturas de TXD registradas en {sw.ElapsedMilliseconds} ms" );
 
@@ -53,7 +61,16 @@ public sealed class GtaSaMount : BaseGameMount
 		var cols = ColIndex.Register( context, FileSystem );
 		Log.Info( $"[gtasa] {surfaces} superficies y {cols} colisiones registradas en {sw.ElapsedMilliseconds} ms" );
 
-		// Fase siguiente: escenas y prefabs.
+		// Hora y clima (02g): timecyc.dat y cajas tcyc de los IPL.
+		sw.Restart();
+		var boxes = GtaWeatherData.Load( context, FileSystem );
+		Log.Info( $"[gtasa] timecyc.dat y {boxes} cajas tcyc leídos en {sw.ElapsedMilliseconds} ms" );
+
+		// Escena (02e): San Andreas en la pantalla de mapas de s&box (mount://gtasa/maps/sanandreas.scene). El mapa (IDE/IPL)
+		// se lee al cargarla, no aquí.
+		context.Add( ResourceType.Scene, SanAndreasScene.ResourcePath, new SanAndreasScene() );
+
+		// Fase siguiente: prefabs.
 
 		Current = this;
 		IsMounted = true;

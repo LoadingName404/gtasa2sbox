@@ -211,7 +211,8 @@ Uno o varios modelos seguidos en un archivo `.col` (los de `gta3.img`/`gta_int.i
 
 - **Encabezado de modelo (32 B):** `char[4]` (`COLL`, `COL2`, `COL3`, `COL4`), `u32 tamaño` (sin contar estos 8 B), `char[22]
   nombre`, `u16 id`. El siguiente modelo empieza en `inicio + tamaño + 8`. Tras el último, el sector se rellena con ceros: el
-  lector se detiene en el primer bloque que no empiece con `COL` (como `LoadCollisionFile`).
+  lector se detiene en el primer bloque que no empiece con `COL` (como `LoadCollisionFile`). `ColFile.ReadBounds` lee solo
+  el encabezado y la caja (72 B): el mount la guarda al montar (`ColIndex.Bounds`) para los sectores y radios del mapa (02e).
 - **`TSurface` (4 B):** `u8 material` (índice de `surfinfo.dat`, 0–178), `u8 flag` (pieza de coche/ped), `u8 brillo`, `u8 luz`
   (`tColLighting`: nibble bajo de día, alto de noche). El triángulo de COL2+ guarda solo `material` y `luz`.
 - **COLL (versión 1, solo 6 modelos en la instalación):** `radio, centro, min, max` (40 B); luego cinco bloques con
@@ -359,4 +360,38 @@ streams), `Instances` (`MapInstance`: instancia, IPL de origen, `Def` del IDE y 
 ```
 GtaSaTool map-census [carpeta] [--list] [--tsv extracted/..]   # censo: instancias, modelos sin DFF/TXD, LOD rotos; sale 0 si está limpio
 GtaSaTool map-hash [carpeta]                                   # una fila por archivo y sección con MD5, para _scripts/map_validate.py
+```
+
+## timecyc.dat — `Formats/Data/TimeCyc.cs` (tarea 02g)
+
+Uso (hora, clima, cielo): [cielo_clima.md](cielo_clima.md). Lector: port de `CTimeCycle::Initialise` (0x5BBAC0).
+
+- Texto. `CFileLoader::LoadLine`: caracteres < `' '` y `,` → espacio, se quitan los espacios del comienzo. Se saltan
+  líneas vacías y las que empiezan con `/`.
+- 23 climas (`WeatherType` 0–22: 20 climas, `UNDERWATER` 20, `EXTRACOLOURS_1/2` 21–22) × 8 horas (0, 5, 6, 7, 12, 19,
+  20, 22), en ese orden: clima por fuera, hora por dentro. 184 filas.
+- 52 campos con `sscanf("%d %d %d  %d %d %d  …")`: Amb, Amb_Obj, (Amb_Bl, Amb_Obj_Bl: leídos y no usados), Dir (no
+  usado), SkyTop, SkyBot, SunCore, SunCorona, SunSz, SprSz, SprBght, Shdw, LightShd, PoleShd, FarClp, FogSt,
+  LightOnGround, LowCloudsRGB, BottomCloudRGB, WaterRGBA, Alpha1/RGB1, Alpha2/RGB2, CloudAlpha, IntensityLimit,
+  WaterFogAlpha, DirMult (`%f` solo SunSz, SprSz, SprBght, FarClp, FogSt, LightOnGround y DirMult).
+- **Las variables se reutilizan entre filas:** si `sscanf` lee menos campos, el resto queda con los valores de la fila
+  anterior (o de la última que los tuvo). El lector lo reproduce y emula `%d`/`%f` de la CRT (signo, espacios,
+  parada en el primer carácter inválido).
+- Conversión a lo que guarda el juego: colores `uint8`; tamaños y brillo `int8(v·10 + 0,5)`; FarClip y FogStart `int16`
+  (truncado `ftol`); alfas de agua y postfx × 2 (`uint8`); `DirectionalMult = uint8((uint8)v · 100)`.
+- La instalación de Steam: 183 filas con 51 campos (sin DirMult: el ejecutable usa basura de la pila) y la línea 320
+  (SANDSTORM_DESERT 22:00) con 20 (Rockstar escribió `255` en vez de `255 255 255`). `timecycp.dat` (PS2, el exe de PC
+  no lo abre): 184 filas de 52 campos.
+
+### Validación (2026-12-12)
+`python -I _scripts/timecyc_validate.py [--archivo timecycp.dat]` relee el archivo con el `sscanf` real de `msvcrt`
+(ctypes, variables persistentes, el formato de gta-reversed) y compara los 52 valores y la cantidad de campos de cada
+fila con `GtaSaTool timecyc-dump --tsv`. timecyc.dat: OK en las 184 filas ({20: 1, 51: 183}); timecycp.dat: OK ({52: 184}).
+Listas de clima por región (0x8D5EB0…0x8D5FB0) y viento por clima (0x8D5E50) comparadas byte a byte con
+`ghidra/bin/gta_sa.exe`.
+
+### GtaSaTool
+```
+GtaSaTool timecyc-dump [carpeta] [--archivo timecycp.dat] [--tsv extracted/..] [--fila clima,hora]
+GtaSaTool timecyc-sim [carpeta] [--clima N] [--pos x,y,z] [--cada minutos]   # un día con el port (reloj, clima, timecyc, cielo)
 ```

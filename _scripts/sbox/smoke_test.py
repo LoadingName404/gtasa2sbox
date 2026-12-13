@@ -6,7 +6,7 @@ el log y junta los avisos. NO entra en Play salvo con --play. Si el editor es de
 Uso:  python -I _scripts/sbox/smoke_test.py [--play] [--solo paso1,paso2] [--lista]
 Pasos (puntos de extensión): cada uno es pasos/<nombre>.cs, cuerpo de un método async de run_csharp que devuelve un
 texto; si empieza por "PENDIENTE" no cuenta como fallo. Para activar uno, reemplazar su .cs cuando exista la
-tarea (textura 02a, modelo 02b, colisión 02c, zona 02e, captura de cámara).
+tarea (textura 02a, modelo 02b, shader 02f, cielo 02g, colisión 02c, zona 02e, captura de cámara).
 Log: _scripts/sbox/logs/smoke_test.log"""
 import json
 import os
@@ -21,8 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 PROJ = os.path.join(ROOT, "sbox", "sbox_project_base")
 PASOS_DIR = os.path.join(HERE, "pasos")
 # (nombre, tarea que lo rellena). El orden es el de ejecución; "montar" es obligatorio y va primero.
-PASOS = [("montar", "01e"), ("textura", "02a"), ("modelo", "02b"), ("colision", "02c"), ("zona_mapa", "02e"),
-         ("captura", "camara")]
+PASOS = [("montar", "01e"), ("textura", "02a"), ("modelo", "02b"), ("shader", "02f"), ("cielo", "02g"), ("colision", "02c"),
+         ("zona_mapa", "02e"), ("captura", "camara")]
 CLAVES_AVISO = ("gtasa", "GtaSa", "Exception", "rror", "nstruction")
 
 if "--lista" in sys.argv:

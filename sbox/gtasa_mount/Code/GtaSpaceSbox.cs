@@ -1,5 +1,6 @@
 using GtaSa.Formats;
 using GtaSa.Formats.Dff;
+using GtaSa.Formats.Map;
 
 namespace GtaSa.Mount;
 
@@ -31,6 +32,18 @@ public static class GtaSpaceSbox
 
 	/// <summary>Posición de s&amp;box (pulgadas) → juego (metros).</summary>
 	public static RwV3 ToGta( Vector3 posSbox ) => new RwV3( posSbox.x / GtaSpace.MetersToInches, posSbox.y / GtaSpace.MetersToInches, posSbox.z / GtaSpace.MetersToInches );
+
+	/// <summary>
+	/// Rotación del juego (cuaternión estándar x, y, z, w; p. ej. <c>WorldRules.EntityRotation</c>) → s&amp;box. Mismos ejes y
+	/// misma mano: se copian las componentes (tarea 02e).
+	/// </summary>
+	public static Rotation ToSbox( GtaQuat rotGta ) => new Rotation( rotGta.X, rotGta.Y, rotGta.Z, rotGta.W );
+
+	/// <summary>
+	/// Rumbo del juego (radianes; 0 = +Y, antihorario: <c>CPlaceable::SetHeading</c>) → rotación de s&amp;box (yaw 0 = +X):
+	/// yaw = rumbo + 90° (tarea 02e).
+	/// </summary>
+	public static Rotation HeadingToSbox( float headingGta ) => Rotation.FromYaw( headingGta * 180f / MathF.PI + 90f );
 
 	/// <summary>UV del juego (origen arriba a la izquierda, V hacia abajo, como D3D) → s&amp;box (misma convención).</summary>
 	public static Vector2 UvToSbox( RwV2 uvGta ) => new Vector2( uvGta.U, uvGta.V );
