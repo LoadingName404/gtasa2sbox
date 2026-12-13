@@ -18,4 +18,10 @@ toca: [sbox/gtasa_mount/Code/World/Plants/]
 `references/re/gta-reversed/source/game_sa/PlantMgr.cpp`, `PlantSurfPropMgr.cpp`, `GrassRenderer.cpp`, `Plant/`.
 
 ## Estado
-- [ ] Hierba y plantas
+- [x] Lectores plants.dat / procobj.dat, lógica de CPlantMgr/CGrassRenderer/ProcObject (src/GtaSaFormats/Formats/Plants/), `GtaSaTool plants-census`
+- [x] Objetos procedurales (anillo 80–100 m) creados en Play (23–88 por zona)
+- [x] Hierba visible en Play con recorte por alfa y luz levantada (aproximaciones en `docs/vegetacion.md`)
+- [x] Opciones gráficas (02k): descartadas por decisión del usuario; calidad fija en Alta
+- [x] Documentación: `docs/vegetacion.md`, BITACORA
+
+**Qué probar:** en Grove Street (césped frente a las casas) y en el desierto (Bone County, objetos tipo sand_combush) debe verse hierba y matorrales; compara con el juego: allí la hierba es más tenue y translúcida (aquí es opaca).

@@ -63,6 +63,24 @@ public sealed class GameTimeCycle
 		Data = data ?? throw new ArgumentNullException( nameof( data ) );
 	}
 
+	/// <summary><c>CTimeCycle::StartExtraColour</c> (0x55FEC0): <paramref name="color"/> = (tipo de clima extra − 21) · 8 + hora.
+	/// Con <paramref name="fadeIn"/> (<c>bNoExtraColorInterior</c>) sube en 2 s; sin él se aplica ya (lo que hace el juego al cruzar un ENEX).</summary>
+	public void StartExtraColour( int color, bool fadeIn )
+	{
+		var hours = Data.Entries.GetLength( 0 );
+		ExtraColourWeatherType = color / hours + (int)WeatherType.ExtraColours1;
+		ExtraColour = color % hours;
+		ExtraColourOn = true;
+		ExtraColourInter = fadeIn ? 0f : 1f;
+	}
+
+	/// <summary><c>CTimeCycle::StopExtraColour</c> (0x55FF20).</summary>
+	public void StopExtraColour( bool fadeOut )
+	{
+		ExtraColourOn = false;
+		if ( !fadeOut ) ExtraColourInter = 0f;
+	}
+
 	/// <summary><c>CTimeCycle::AddOne</c> (0x55FF40).</summary>
 	public void AddOne( RwV3 min, RwV3 max, int farClip, int extraColor, float strength, float falloff, float lodDistMult )
 	{

@@ -129,6 +129,22 @@ public static class ModelMaterials
 		return _cache[key] = m;
 	}
 
+	/// <summary>
+	/// Material de la vegetación procedural (02l, <c>CPlantMgr::Render</c>): textura <paramref name="tex"/> con el color y el alfa del vértice (sin luz: el juego
+	/// pone el color de <c>plants.dat</c> × la luz de la superficie), recorte por alfa (F_ALPHA_TEST, referencia ~0,02).
+	/// APROXIMACIÓN: el juego mezcla (SRC_ALPHA / INV_SRC_ALPHA, sin escribir profundidad), pero esa variante del shader del mundo no se dibuja con estas mallas dinámicas (probado en Play 2026-12-13); el recorte sí. Con el shader del mundo no compilado cae en <c>complex</c>.
+	/// </summary>
+	public static Material ForPlants( string key, Texture tex )
+	{
+		var cacheKey = "plants/" + key;
+		if ( _cache.TryGetValue( cacheKey, out var m ) ) return m;
+		var shader = WorldShader.Current;
+		var white = new RwRgba( 255, 255, 255, 255 );
+		var name = $"gtasa/materials/{cacheKey.Replace( '/', '_' )}";
+		m = shader != null ? WorldMaterial( name, shader, tex, white, 1f, Lighting.Prelit, "c", 5, true ) : ComplexMaterial( name, tex, white, true, true );
+		return _cache[cacheKey] = m;
+	}
+
 	static Material WorldMaterial( string name, Shader shader, Texture tex, RwRgba c, float surfAmbient, Lighting lighting, string mode, int alphaRef, bool backfaces )
 	{
 		var m = Material.Create( name, shader );

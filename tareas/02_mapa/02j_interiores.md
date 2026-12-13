@@ -19,5 +19,9 @@ toca: [sbox/gtasa_mount/Code/World/Interiors/]
 `references/re/gta-reversed/source/game_sa/EntryExit.cpp`, `EntryExitManager.cpp`, `Interior/`, `Game.cpp` (área actual).
 
 ## Estado
-- [ ] Interiores separados del mundo
-- [ ] Entrar y salir por ENEX
+- [x] Interiores separados del mundo: `WorldLayout` por área y `GtaWorldStreamer.SwitchAreaAsync` (probado en Play: casa de CJ, Ammu-Nation, Burger Shot, comisaría, bar)
+- [x] Entrar y salir por ENEX: `GtaInteriors` (marcadores, pisar la entrada, fundido, teletransporte con rumbo, cielo/color extra). Probado por script, falta la prueba del usuario.
+
+Documentación: `docs/interiores.md`. Cómo probar: elegir "San Andreas", ir a la casa de CJ (frente al spawn) y pisar la puerta; también
+`gtasa_enex AMMUN1` en la consola. Comparar con el juego original: posición y rumbo de llegada, luz del interior, que la salida vuelva a la puerta correcta.
+Pendiente: caminar a la puerta/abrirla, vehículos, peatones de interior, nombre de la zona, referencia del alpha test en interiores, 2DFX `enex`.

@@ -20,5 +20,7 @@ toca: [sbox/gtasa_mount/Code/World/Effects/]
 `references/re/gta-reversed/source/game_sa/Fx/`, `Coronas.cpp`, `PointLights.cpp`, `Entity/`, `Models/` (2DFX); nfsc2sbox `WorldEmitters.cs`.
 
 ## Estado
-- [ ] Coronas y luces
-- [ ] tobj por hora
+- [x] Coronas y luces (probado por script en Play; falta la prueba del usuario). Pool de `PointLight` hecho pero apagado, a decidir con el usuario. Partículas fijas: no hechas (necesitan `effects.fxp`), propuesta abajo.
+- [x] tobj por hora (ya lo hacía el escáner de la 02e; verificado en el código)
+
+Documentación: `docs/luces_2dfx.md`. Cómo probar: elegir "San Andreas", poner la hora de noche (menú de Sandbox → hora, 21–5 h) y caminar por Grove Street, el centro de LS o el Strip de Las Venturas; comparar con el juego original a la misma hora.

@@ -290,4 +290,14 @@ public sealed class DffFile
 			if ( NameAndDamage( Frames[a.FrameIndex].Name ).Damaged == damaged ) chosen = a;
 		return chosen;
 	}
+
+	/// <summary>
+	/// Los 2DFX del modelo de objeto (los de la geometría del atómico de <see cref="ObjectAtomic"/>, como
+	/// <c>CBaseModelInfo::Init2dEffects</c>). Vacío si no hay. Posiciones en el espacio del modelo (metros).
+	/// </summary>
+	public IReadOnlyList<Dff2dEffect> ObjectEffects( bool damaged = false )
+	{
+		var a = ObjectAtomic( damaged );
+		return a == null ? Array.Empty<Dff2dEffect>() : Geometries[a.GeometryIndex].Effects2d;
+	}
 }

@@ -155,6 +155,32 @@ fundido (en la banda se ve el LOD; sin LOD se dibuja hasta el final); `tobj` fue
 oclusores; invisibles pedidos dentro de 80 m por su colisión y sin `object.dat`; todos los IPL binarios cargados; FOV del
 juego = horizontal 4:3 sacado del vertical de s&box; `acos(w)` recortado.
 
+## Luces 2DFX y coronas (tarea 02i)
+
+Detalle en [docs/luces_2dfx.md](docs/luces_2dfx.md). `Light2dLogic` (cuándo prende cada luz 2DFX: horario, destellos, parpadeos) y
+`CoronaPool` (64 coronas, desvanecido, línea de vista) en `Formats/World/Lights2d.cs`; en el mount `ModelLights` (luces por modelo,
+las llena `DffModelLoader.Build`) y `GtaCoronas` (componente de la escena de San Andreas: 64 `SpriteRenderer` aditivos con
+`coronastar`). Censo: 2 139 luces en 297 modelos de objeto (todas `coronastar`), 1 555 con luz puntual. Probado en Play
+(`_scripts/sbox/luces_capturas.py`, capturas en `extracted/capturas/02i/`): a las 23 h salen coronas en Grove Street, el centro de LS
+y el Strip; a las 12 h ninguna; 0,3–0,5 ms por cuadro, 0 coronas sin hueco. `tobj` ya lo hacía la 02e. Luces puntuales de s&box
+hechas pero apagadas (`GtaCoronas.PointLights`). **Sin portar:** partículas 2DFX (`effects.fxp`), sombras estáticas de luz,
+semáforos y cruces de tren, reflejos en calle mojada, flares de faros.
+
+## Interiores y entradas (tarea 02j)
+
+Hecho el 2026-12-13, detalle en [docs/interiores.md](docs/interiores.md). Port de `CEntryExit`/`CEntryExitManager` en
+`Formats/World/EntryExits.cs` (376 `enex`, pares enlazados, rectángulo girado, horarios) y del cambio de área: `GtaWorldStreamer.SwitchAreaAsync`
+arma un `WorldLayout` por área (solo sus instancias y las del 13), carga lo de `LoadScene` con el mundo anterior en pie y cambia los objetos de un
+golpe. `GtaInteriors` (componente de la escena de San Andreas): marcadores (estrella amarilla), cruzar al pisar la entrada con fundido a negro,
+teletransporte con `FindValidTeleportPoint` y rumbo, `StartExtraColour(cielo − 1)` (métodos nuevos en `GameTimeCycle`), sin agua dentro
+(`GtaWater`). Consola: `gtasa_enex [NOMBRE]`. Probado en Play (`_scripts/sbox/interiores_capturas.py`): CARLS, AMMUN1, FDBURG, POLICE1, BAR1
+y entrada por pisar, ida y vuelta, siempre en el suelo del destino, 0,4–0,7 s por cambio. APROXIMACIONES: no camina a la puerta, sin vehículos
+ni peatones de interior ni nombre de zona, casas de robo abiertas, marcador 2D, alpha ref de interiores sin portar.
+
+## Vegetación procedural (tarea 02l) — HECHA
+
+Detalle en `docs/vegetacion.md`. Biblioteca `Formats/Plants/` (`GtaSaTool plants-census`; 42 superficies de plants.dat = las 42 con ProcPlant). Mount: `Code/World/Plants/` (`GtaPlants` en la escena), `ModelMaterials.ForPlants`. Hierba y objetos procedurales funcionan en Play. APROXIMACIONES: recorte por alfa en vez de mezcla (la variante translúcida no se dibuja con mallas dinámicas) con la luz de superficie levantada hacia 1; 256 triángulos más cercanos; viento a ~6 Hz; sin opciones gráficas (calidad fija Alta). Pendiente: investigar por qué F_TRANSLUCENT no dibuja las mallas dinámicas para mezclar como el juego; matas visibles sobre algunas aceras (triángulos COL de césped bajo el pavimento, a revisar contra el juego).
+
 ## Referencias (tarea 01)
 
 11 repos clonados el 2026-12-10 en `references/` (`docs/referencias.md`); re3/reVC desde un espejo, con permiso del usuario. gta-reversed pide el exe
@@ -192,6 +218,10 @@ clases importados: los campos salen como offsets.
 | `GtaSaTool water-dump` | Lee `water.dat`/`water1.dat`, arma `GameWater`, compara conteos con los arreglos del juego, niveles/olas en puntos y malla del cuadro (02h) | `GtaSaTool water-dump [carpeta] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]` |
 | `_scripts/water_validate.py` | Compara `water-dump --tsv` con una lectura independiente de `water.dat` (polígonos, vértices únicos, flags, olas, orden, cobertura) | `python -I _scripts/water_validate.py` (tras compilar `GtaSaTool` y volcar el tsv) |
 | `_scripts/sbox/agua_capturas.py` | 02h en Play: cámara sobre el agua en varios puntos, capturas en `extracted/capturas/02h/` y medida de FPS con/sin agua | `python -I _scripts/sbox/agua_capturas.py [--solo caso\|rendimiento] [--hora H] [--clima N]` |
+| `GtaSaTool fx2d-census` | Recorre todos los DFF: luces 2DFX por destello, banderas y textura, y cuántas prenden a una hora con `Light2dLogic` (02i) | `GtaSaTool fx2d-census [carpeta] [--hora h] [--tsv extracted/..]` |
+| `_scripts/sbox/luces_capturas.py` | 02i en Play: cámara de noche en Grove Street, centro de LS y el Strip, capturas en `extracted/capturas/02i/` y conteo de coronas | `python -I _scripts/sbox/luces_capturas.py [--solo caso] [--hora H] [--brillo f]` |
+| `GtaSaTool enex-census` | Entradas/salidas de los IPL (02j): banderas, pares, destinos sin objetos, áreas con instancias y costo del `WorldLayout` de un interior | `GtaSaTool enex-census [carpeta] [--lista]` |
+| `_scripts/sbox/interiores_capturas.py` | 02j en Play: entra y sale por varias entradas con el jugador de Sandbox y por pisar la puerta; capturas en `extracted/capturas/02j/` | `python -I _scripts/sbox/interiores_capturas.py [--solo caso\|pisar] [--hora H]` |
 | `_scripts/link_formats.bat` | Junction `Code/Formats` → `src/GtaSaFormats/Formats` | ejecutarlo una vez |
 
 ## Dudas abiertas / pendientes
@@ -250,3 +280,11 @@ clases importados: los campos salen como offsets.
    bajo el agua (`UnderWaterness`, 02g), reflejo del sol, flujo, `BigPolySize`. Falta comparar colores y olas con el juego original
    (lo hace el usuario). Visto en las capturas, no es del agua: el terreno lejano sale en azul saturado (niebla del shader del mundo,
    02f/02g) frente a un cielo gris azulado en el horizonte; revisar la mezcla de niebla con el cielo.
+17. (02i) Falta que el usuario compare las coronas con el juego de noche (tamaño, brillo, qué tan pronto aparecen al girar) y decida
+   si prender las luces puntuales de s&box (`GtaCoronas.PointLights`, apagadas: el prelight nocturno ya trae la luz horneada y se
+   doblaría). Pendiente: partículas 2DFX (`effects.fxp`; 64 en el mapa), sombras estáticas de luz, semáforos (`CTrafficLights`),
+   `bChangeBrightnessImmediately` al girar la cámara, y el frustum real del juego en vez del filtro de `InView`.
+18. (02j) Falta que el usuario pruebe a pie: pisar puertas (casa de CJ, tiendas, comisaría), orientación de llegada, luz del interior frente al juego
+   y la salida por la puerta correcta en interiores compartidos. Pendiente: caminar a la puerta y abrirla (`CTaskComplexGotoDoorAndOpen`),
+   vehículos por las entradas con bandera, peatones de interior (`NumPeds`), nombre de la zona, 2DFX `enex` de los DFF, referencia del alpha
+   test en interiores (techos de Ammu-Nation con textura salpicada, comparar) y que el sol de s&box no entre a los interiores.

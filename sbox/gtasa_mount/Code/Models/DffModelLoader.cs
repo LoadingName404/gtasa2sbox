@@ -91,6 +91,7 @@ public sealed class DffModelLoader( string file, long offset, long length, strin
 		}
 		var g = dff.Geometries[atomic.GeometryIndex];
 		var tris = g.RenderTriangles();
+		if ( !damaged ) ModelLights.Register( model, dff.ObjectEffects() ); // 02i: luces 2DFX del objeto
 
 		var posSbox = new Vector3[g.VertexCount];
 		for ( var i = 0; i < posSbox.Length; i++ ) posSbox[i] = GtaSpaceSbox.ToSbox( g.Positions[i] );

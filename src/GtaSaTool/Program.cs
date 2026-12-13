@@ -25,6 +25,9 @@ if ( args.Length == 0 )
 	Console.WriteLine( "  world-zone [carpeta del juego] [--radio m] [--cerca m] [--pos x,y]   escena de San Andreas (02e): spawn, instancias cercanas y suelo bajo el spawn" );
 	Console.WriteLine( "  world-stream [carpeta del juego] [--hasta x,y] [--vel m/s] [--modelos-s n] [--fov g] [--farclip m] [--hora h] [--cada m]   streaming y LOD (02e paso 2): recorrido simulado desde Grove Street" );
 	Console.WriteLine( "  water-dump [carpeta del juego] [--archivo water1.dat] [--pos x,y] [--hora-ms n] [--tsv extracted/..]   water.dat (02h): polígonos, niveles de agua, olas y geometría" );
+	Console.WriteLine( "  fx2d-census [carpeta del juego] [--hora h] [--tsv extracted/..]   luces 2DFX (02i): tipos de destello, banderas, texturas de corona y cuáles prenden a una hora" );
+	Console.WriteLine( "  enex-census [carpeta del juego] [--lista]   entradas/salidas de interiores (02j): pares, destinos, áreas con objetos y costo del layout de un interior" );
+	Console.WriteLine( "  plants-census [carpeta del juego] [--pos x,y,z] [--lista]   vegetación procedural (02l): plants.dat, procobj.dat, y el campo de plantas y objetos alrededor de un punto" );
 	return 0;
 }
 
@@ -58,6 +61,9 @@ switch ( args[0] )
 	case "timecyc-dump": return TimeCycCommands.Dump( args[1..] );
 	case "timecyc-sim": return TimeCycCommands.Sim( args[1..] );
 	case "water-dump": return WaterCommands.Dump( args[1..] );
+	case "enex-census": return InteriorCommands.Census( args[1..] );
+	case "plants-census": return PlantCommands.Census( args[1..] );
+	case "fx2d-census": return Fx2dCommands.Census( args[1..] );
 	case "world-zone": return WorldCommands.Zone( args[1..] );
 	case "world-stream": return StreamCommands.Stream( args[1..] );
 	default:

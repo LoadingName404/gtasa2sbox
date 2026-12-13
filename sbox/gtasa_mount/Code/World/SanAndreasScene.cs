@@ -12,6 +12,9 @@ namespace GtaSa.Mount;
 /// Sandbox asienta al jugador en el suelo (<c>SpawnPlacement.DropToFloor</c>, hasta 26 m).</item>
 /// <item><see cref="GtaTimeOfDay"/> (02g): sol, ambiente, niebla, cielo, exposición fija.</item>
 /// <item><see cref="GtaWater"/> (02h): el agua de <c>water.dat</c> con las olas del juego.</item>
+/// <item><see cref="GtaCoronas"/> (02i): coronas y luces 2DFX de los objetos del mapa.</item>
+/// <item><see cref="GtaPlants"/> (02l): hierba, plantas y objetos procedurales (<c>plants.dat</c>, <c>procobj.dat</c>) sobre las superficies del suelo.</item>
+/// <item><see cref="GtaInteriors"/> (02j): las entradas/salidas (<c>enex</c>) de los IPL como marcadores y puertas a los interiores.</item>
 /// <item><see cref="GtaWorldStreamer"/>: el mundo abierto con el streaming y los LOD del juego; carga el suelo con colisión
 /// alrededor del spawn antes de soltar al jugador (<c>LoadScene</c>).</item>
 /// <item>Sin cámara: la trae Sandbox (ver el comentario en <see cref="BuildScene"/>).</item>
@@ -71,6 +74,12 @@ public sealed class SanAndreasScene : SceneLoader<GtaSaMount>
 		time.Hour = 12;
 
 		new GameObject( root, true, "Agua" ).AddComponent<GtaWater>();
+
+		new GameObject( root, true, "Coronas y luces 2DFX" ).AddComponent<GtaCoronas>();
+
+		new GameObject( root, true, "Interiores y entradas" ).AddComponent<GtaInteriors>();
+
+		new GameObject( root, true, "Vegetación procedural" ).AddComponent<GtaPlants>();
 
 		var world = new GameObject( root, true, "Mundo" ).AddComponent<GtaWorldStreamer>();
 		world.SpawnGta = new Vector3( spawn.PosGta.X, spawn.PosGta.Y, spawn.PosGta.Z );

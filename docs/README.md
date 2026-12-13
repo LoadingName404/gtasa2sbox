@@ -12,3 +12,6 @@
 | [cielo_clima.md](cielo_clima.md) | Hora, clima, luz, niebla y cielo: port de CClock, CWeather, CTimeCycle, coronas del sol y CClouds; componente `GtaTimeOfDay` y `gtasa_sky.shader` (02g) |
 | [mapa.md](mapa.md) | Cómo está armado el mapa en s&box: escena `maps/sanandreas.scene` en la pantalla de mapas, spawn de Grove Street (ENEX `CARLS`), carga antes de soltar al jugador (`ISceneLoadingEvents.OnLoad`), reglas del juego para colocar instancias (área, rotación, `tobj`, LOD), streaming y LOD portados (`CRenderer`/`CStreaming`: sectores, `LinkLods`, edificios grandes, memoria de 50 MB) y medidas (02e) |
 | [agua.md](agua.md) | Agua: port de `CWaterLevel` (nivel, olas, bloques), render de dos capas con `waterclear256`, desplazamiento de texturas, `GtaWater` y `gtasa_water.shader` (02h) |
+| [luces_2dfx.md](luces_2dfx.md) | Luces 2DFX y coronas: `ProcessLightsForEntity`, `CCoronas`, horario día/noche, destellos, `GtaCoronas` y `GtaSaTool fx2d-census` (02i) |
+| [interiores.md](interiores.md) | Interiores y entradas: áreas, `enex` (pares, destinos, marcadores), cambio de área del streamer, `GtaInteriors` y `GtaSaTool enex-census` (02j) |
+| [vegetacion.md](vegetacion.md) | Hierba y objetos procedurales: plants.dat, procobj.dat, `srand(0)`, anillo de objetos, aproximaciones, `GtaPlants` y `GtaSaTool plants-census` (02l) |

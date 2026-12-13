@@ -2,13 +2,13 @@ using System.Security.Cryptography;
 using GtaSa.Formats.Dff;
 using GtaSa.Formats.Img;
 
-static class DffCommands
+static partial class DffCommands
 {
 	const string DefaultGameDir = @"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas";
 	static readonly string[] Imgs = { "models/gta3.img", "models/gta_int.img", "models/player.img", "models/cutscene.img" };
 
 	/// <summary>Todos los DFF de la instalación: los de los IMG y los sueltos de <c>models/</c>.</summary>
-	static IEnumerable<(string Label, Func<byte[]> Read)> AllDffs( string dir )
+	internal static IEnumerable<(string Label, Func<byte[]> Read)> AllDffs( string dir )
 	{
 		foreach ( var rel in Imgs )
 		{

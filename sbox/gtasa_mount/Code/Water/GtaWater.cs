@@ -124,6 +124,8 @@ public sealed class GtaWater : Component, Component.ExecuteInEditor
 
 		var camera = ActiveCamera;
 		if ( !camera.IsValid() ) return;
+		// CGame::CanSeeWaterFromCurrArea (02j): dentro de un interior no se dibuja el agua del mundo.
+		if ( !GtaInteriors.CanSeeWater ) { _flat.Enabled = false; _detail.Enabled = false; return; }
 
 		var deltaMs = Math.Clamp( Time.Delta * 1000f, 0f, 1000f );
 		_nowMs = unchecked( _nowMs + (uint)MathF.Round( deltaMs ) );

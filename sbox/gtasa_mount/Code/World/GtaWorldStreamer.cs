@@ -58,6 +58,10 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 	public bool FollowingCamera { get; private set; }
 	/// <summary>El recorrido del último cuadro (pruebas: <see cref="WorldScanner.CountHoles"/>).</summary>
 	public WorldScanner Scanner => _scanner;
+	/// <summary>Área actual (<c>CGame::currArea</c>): 0 = San Andreas, otro = un interior (02j, <see cref="SwitchAreaAsync"/>).</summary>
+	public int Area { get; private set; }
+	/// <summary>Mapa leído (02j: las entradas/salidas salen de sus IPL), o null hasta que cargue la escena.</summary>
+	public MapData Map => _map;
 
 	Task _scene, _loader;
 	RealTimeSince _sinceLoaded;
@@ -75,6 +79,10 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 	readonly HashSet<int> _drawSet = new();
 	int _frame;
 	Func<int, bool> _isLoaded;
+	// 02j: un WorldLayout por área (el del mundo abierto y los de los interiores que se visitaron) y la cámara forzada tras un cambio.
+	readonly Dictionary<int, WorldLayout> _layouts = new();
+	RwV3 _forceGta;
+	float _forceUntil;
 
 	sealed class Entity
 	{
@@ -124,6 +132,18 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 		ApplyMilliseconds = (float)System.Diagnostics.Stopwatch.GetElapsedTime( t1 ).TotalMilliseconds;
 	}
 
+	/// <summary>
+	/// API para la 02i (<see cref="GtaCoronas"/>): recorre las entidades que el juego dibuja este cuadro (la lista de render, donde
+	/// el juego llama a <c>CEntity::PreRender</c> → <c>ProcessLightsForEntity</c>) con su índice de instancia, el nombre de su modelo y su
+	/// transformación de s&amp;box.
+	/// </summary>
+	public void ForEachDrawn( Action<int, string, Transform> visit )
+	{
+		if ( _scanner == null || _map == null ) return;
+		foreach ( var i in _scanner.Render )
+			if ( _objects.TryGetValue( i, out var e ) && e.Go.IsValid() ) visit( i, _map.Instances[i].Def.Model, e.Go.WorldTransform );
+	}
+
 	Task EnsureScene() => _scene ??= LoadSceneAsync();
 
 	// ------------------------------------------------------------------ LoadScene
@@ -145,6 +165,7 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 		await GameTask.MainThread();
 		if ( !this.IsValid() ) return;
 		_layout = layout;
+		_layouts[WorldRules.AreaNormalWorld] = layout;
 		_scanner = new WorldScanner( layout );
 		_memory = new StreamingMemory();
 		_isLoaded = _models.ContainsKey;
@@ -221,6 +242,8 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 		var camera = Scene?.Camera;
 		RwV3 posGta, forward;
 		float fov = WorldVisibility.ReferenceFov;
+		// 02j: justo después de cambiar de área la cámara de Sandbox sigue donde estaba unos cuadros: se usa el punto de destino.
+		if ( fixedGta == null && Time.Now < _forceUntil ) fixedGta = new Vector3( _forceGta.X, _forceGta.Y, _forceGta.Z - 1.6f );
 		if ( fixedGta == null && camera.IsValid() && !FollowingCamera )
 		{
 			var c = GtaSpaceSbox.ToGta( camera.WorldPosition );
@@ -271,6 +294,57 @@ public sealed class GtaWorldStreamer : Component, ISceneLoadingEvents
 		var from = GtaSpaceSbox.ToSbox( posGta );
 		var to = from + Vector3.Down * GtaSpaceSbox.ToSbox( WorldVisibility.LodsOnlyAboveGround );
 		return Scene.Trace.Ray( from, to ).WithTag( "world" ).Run().Hit;
+	}
+
+	// ------------------------------------------------------------------ interiores (02j)
+
+	/// <summary>Segundos que, tras cambiar de área, se sigue el punto de destino en vez de la cámara (que Sandbox acerca al jugador).</summary>
+	const float AreaSwitchHold = 1.5f;
+
+	/// <summary>
+	/// Cambia de área (<c>CGame::currArea</c>, <c>CEntryExit::TransitionFinished</c>): arma el <see cref="WorldLayout"/> del área
+	/// (solo sus instancias y las del área 13), carga lo que pide <c>LoadScene</c> en <paramref name="posGta"/> con el mundo
+	/// anterior todavía en pie y, en un solo paso, destruye los objetos de antes y crea los nuevos (la colisión del destino ya
+	/// está cuando termina, para teletransportar al jugador sin que caiga). Los modelos cargados se conservan (LRU).
+	/// </summary>
+	public async Task<bool> SwitchAreaAsync( int area, Vector3 posGta )
+	{
+		if ( !SceneLoaded || _map == null || !this.IsValid() ) return false;
+		await GameTask.MainThread();
+		if ( !_layouts.TryGetValue( area, out var layout ) )
+		{
+			var map = _map;
+			await GameTask.WorkerThread();
+			layout = new WorldLayout( map, area, ColIndex.Bounds );
+			await GameTask.MainThread();
+			if ( !this.IsValid() ) return false;
+			_layouts[area] = layout;
+		}
+
+		var scanner = new WorldScanner( layout );
+		var cam = CameraState( posGta );
+		scanner.LoadSceneRequests( cam, _isLoaded );
+		var requests = scanner.Requests.OrderBy( r => r.Value ).Select( r => r.Key ).ToList();
+		var slice = System.Diagnostics.Stopwatch.StartNew();
+		foreach ( var id in requests )
+		{
+			await LoadModel( id );
+			if ( !this.IsValid() ) return false;
+			if ( slice.Elapsed.TotalMilliseconds >= MainThreadBudgetMs ) { await GameTask.DelayRealtime( 1 ); await GameTask.MainThread(); slice.Restart(); }
+		}
+
+		// El cambio: sin ceder el hilo entre destruir y crear.
+		foreach ( var i in _objects.Keys.ToList() ) DestroyObject( i );
+		_layout = layout;
+		_scanner = scanner;
+		Area = area;
+		_pending.Clear();
+		_forceGta = new RwV3( posGta.x, posGta.y, posGta.z + 1.6f );
+		_forceUntil = Time.Now + AreaSwitchHold;
+		scanner.Scan( cam, _isLoaded );
+		Apply( float.MaxValue );
+		Log.Info( $"[gtasa] mundo: área {area}: {layout.Count} instancias en el mapa, {requests.Count} modelos pedidos, {_objects.Count} objetos, {Drawn} dibujados" );
+		return true;
 	}
 
 	// ------------------------------------------------------------------ objetos

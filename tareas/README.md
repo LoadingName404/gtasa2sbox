@@ -81,3 +81,6 @@ el README de su categoría.
   (cuando haya audio) y opción de fases de la luna (en PC no funcionan; SilentPatch las arregla).
 - (02g → 02e/02h/02j) Túneles y cull zones (`InTunnelness`, sin lluvia), bajo el agua (`UnderWaterness`, colores
   `UNDERWATER`), colores extra de interiores (`SetConstantParametersForPostFX`/`ExtraColour` al entrar a un interior).
+- (02i) **Partículas fijas 2DFX y sombras de luz:** las 64 partículas 2DFX del mapa (humo, vapor, fuentes; el nombre sale del
+  2DFX tipo `Particle`) necesitan leer `effects.fxp` (formato de texto de FxSystem) y un emisor de s&box; y las luces traen
+  sombras estáticas (`StoreStaticShadow`, `ShadowSize`/`ShadowTexture`) que no se portaron. Ver `docs/luces_2dfx.md`.
