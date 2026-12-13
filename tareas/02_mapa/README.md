@@ -7,7 +7,7 @@ estado" quiere decir:
 - Sandbox puede elegir la escena y el jugador aparece en el mapa.
 - Se camina por todo el estado sin caer, sin huecos ni modelos sin textura, con la colisión y las superficies del
   juego.
-- Streaming y LOD como el juego, sin tirones grandes (criterio de la 02k).
+- Streaming como el juego pero con distancia de dibujo máxima: modelos normales siempre a la vista, LOD solo en el horizonte y sin popping (02k), sin tirones grandes.
 - Hora del día, clima, cielo, niebla, agua, luces nocturnas e interiores como en el GTA SA original.
 
 Un chat por subtarea. **Este chat general** (el que creó la carpeta) coordina: reparte, revisa lo que entregan y
@@ -33,11 +33,13 @@ Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda
 | [02f](02f_shader_mundo.md) | Shader del mundo (prelight día/noche, alfa) | opus / high | 02b | Hecha |
 | [02g](02g_hora_clima_cielo.md) | `timecyc`, hora, clima, cielo, niebla | opus / high | 02f | Hecho (falta comparar con el juego) |
 | [02h](02h_agua.md) | Agua (`water.dat`, `CWaterLevel`) | sonnet / high | 02e, 02f | Hecho y probado por script (falta la prueba del usuario: comparar con el juego y nadar) |
-| [02i](02i_2dfx_luces.md) | 2DFX: coronas, luces, partículas fijas, `tobj` | sonnet / medium | 02e, 02g | Pendiente |
-| [02j](02j_interiores.md) | Interiores y entradas ENEX | sonnet / medium | 02e | Pendiente |
-| [02k](02k_rendimiento.md) | Rendimiento y distancia de dibujo | opus / high | 02e, 02f | Pendiente |
-| [02l](02l_vegetacion.md) | Hierba y objetos procedurales | sonnet / medium | 02e, 02c | Pendiente |
+| [02i](02i_2dfx_luces.md) | 2DFX: coronas, luces, partículas fijas, `tobj` | sonnet / medium | 02e, 02g | Hecho y probado por script (falta la prueba del usuario; luces puntuales y partículas pendientes) |
+| [02j](02j_interiores.md) | Interiores y entradas ENEX | sonnet / medium | 02e | Hecho y probado por script (falta la prueba del usuario; sin vehículos ni peatones de interior) |
+| [02k](02k_rendimiento.md) | Rendimiento, **LOD sin popping y distancia máxima** (detalle siempre, niebla lejos) | opus / high | 02e, 02f, 02g | Pendiente (prioridad: lo reportó el usuario) |
+| [02l](02l_vegetacion.md) | Hierba y objetos procedurales | sonnet / medium | 02e, 02c | Hecha |
 | [02m](02m_validacion.md) | Validación del mapa completo por zonas | sonnet / medium | 02e, 02f, 02g, 02h | Pendiente |
+| [02o](02o_objetos_dinamicos.md) | Objetos dinámicos y rompibles (`object.dat`, Breakable, física de s&box) | opus / high | 02e, 02c, 02k | Pendiente |
+| [02p](02p_texturas_animadas.md) | Texturas animadas (UV anim de los DFF) y objetos `anim` del IDE | sonnet / high | 02b, 02f, 02e | Pendiente |
 | [02n](02n_tabla_superficies.md) | Tabla superficies del juego → surfaces de s&box | qwen / low (supervisa sonnet) | 02c, 01f | Pendiente |
 
 ## Orden sugerido
@@ -47,7 +49,7 @@ Los gráficos pueden mejorar con Source 2 partiendo de los datos del juego; toda
    cada subtarea se prueba en el juego real. Después el paso 2 (todo el mapa con streaming y LOD), con 02n cuando
    haga falta.
 4. 02g; después 02h, 02i, 02j y 02k en paralelo si no tocan los mismos archivos.
-5. 02l como pulido y 02m para cerrar el hito.
+5. 02k primero (popping y distancia); después 02o (no tocar `World/` a la vez). 02p en paralelo (toca el shader: coordinar con la 02f). 02l como pulido y 02m para cerrar el hito.
 
 ## Archivos (quién toca qué)
 - Biblioteca: `src/GtaSaFormats/Formats/` → `Rw/` y `Txd/` (02a), `Dff/` y `GtaSpace.cs` (02b), `Col/` (02c),
