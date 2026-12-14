@@ -19,6 +19,7 @@ Se clonan con `bash _scripts/clone_all.sh` en `references/` (sin versionar, **no
 | `formats/io_scene_gta_ifp` | [Psycrow101/io_scene_gta_ifp](https://github.com/Psycrow101/io_scene_gta_ifp) | 2026-04-20 | — | Lector IFP (ANP3 de SA). Validar animaciones. |
 | `formats/RWKit` | [DepsCian/RWKit](https://github.com/DepsCian/RWKit) | 2026-12-07 | GPL-3.0 | Parsers TypeScript de DFF, TXD, IFP y `effects.fxp`. Segunda opinión, sobre todo para FXP. |
 | `misc/SilentPatch` | [CookiePLMonster/SilentPatch](https://github.com/CookiePLMonster/SilentPatch) | 2026-09-01 | MIT | Lista de bugs del SA original y su arreglo: decidir cuáles portar tal cual (1:1) y cuáles corregir (APROXIMACIÓN). |
+| `misc/sbox-mounts-renderware` | [Facepunch/sbox-mounts, rama `renderware`](https://github.com/Facepunch/sbox-mounts/tree/renderware) | 2026-11-22 | **sin licencia: leer, no copiar** | Mount oficial a medio hacer de GTA III/VC/SA (Facepunch). Mismo ident `gtasa`. Sin streaming, hora fija; tiene peds y vehículos con esqueleto, animaciones y sonido. Comparar antes de las fases de peds y vehículos y para contribuir. |
 
 Ya disponibles en local (no clonar): `C:\Users\wilia\proyectos\sbox-public` y
 `C:\Users\wilia\proyectos\nfsc2sbox\references\sbox\sbox-mounts` (mounts oficiales de Facepunch).

@@ -10,6 +10,7 @@ chat nuevo: *"lee tareas/02_mapa/02a_txd.md y empieza"*. Todas dependen de [00_C
 |---|---|---|
 | [01_preparacion/](01_preparacion/README.md) | Cimientos: referencias, mount visible, lector IMG, Ghidra, prueba de humo, Qwen | En curso (01a hecha en lo esencial) |
 | [02_mapa/](02_mapa/README.md) | **Primer hito:** San Andreas jugable y en buen estado, sin IA ni vehículos | Planificada |
+| [03_renderware/](03_renderware/README.md) | Fusión con la rama `renderware` de Facepunch/sbox-mounts (mount oficial de III/VC/SA a medio hacer) y PR a Facepunch | Planificada (primero: el usuario crea el fork) |
 
 Categorías futuras (se crean cuando termine el mapa): vehículos, peds y animación, armas y objetos, sonido. Todo
 como entidades del menú de Sandbox: el proyecto es solo un mount, no un modo de juego (ver `PLAN.md`).

@@ -47,5 +47,6 @@ clone formats/RWKit            https://github.com/DepsCian/RWKit
 
 # Correcciones del juego original (saber qué bugs tiene el original y cuáles no portar)
 clone misc/SilentPatch         https://github.com/CookiePLMonster/SilentPatch
+clone_branch misc/sbox-mounts-renderware https://github.com/Facepunch/sbox-mounts renderware
 
 echo "Log: $LOG"

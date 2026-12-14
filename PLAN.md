@@ -20,6 +20,7 @@ carga (`LECCIONES_NFSC.md` §5.3).
 | 2026-12-10 | Primer hito: el mapa jugable, sin IA ni vehículos. Tareas agrupadas por categoría (carpetas) con modelo y esfuerzo en el encabezado. | Pedido del usuario; el proyecto es demasiado grande para una sola carpeta. |
 | 2026-12-10 | Todo desde los datos (`gta.dat`, IDE, IPL, cfg); diseñado como base desde el día 1. | Lección de MW: empezar atado a un modelo costó rehacer. |
 | 2026-12-13 | Distancia de dibujo del mapa = el máximo del menú del juego (1,8), con la niebla y el far clip del timecyc. | Decisión del usuario (02k): "al máximo" es lo máximo configurable en GTA SA, no ver el mapa de punta a punta. |
+| 2026-12-14 | Fusionar gtasa2sbox con la rama `renderware` de Facepunch/sbox-mounts en un fork, con su arquitectura como base, y enviarlo por PR. gtasa2sbox queda congelado en funciones. | Decisión del usuario: Facepunch ya tiene un mount de III/VC/SA a medio hacer (sin streaming ni hora dinámica); juntarlo con lo nuestro y contribuirlo (categoría 03). |
 
 **Pendiente de decidir con el usuario:**
 
