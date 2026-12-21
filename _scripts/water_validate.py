@@ -11,9 +11,20 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 GAME = sys.argv[1] if len(sys.argv) > 1 else r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas"
-TSV = os.path.join(ROOT, "extracted", "water", "water.tsv")
-TOOL = os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.exe")
+TSV = os.path.join(ROOT, "extracted", "water", "water.fork.tsv" if FORK else "water.tsv")
+TOOL = HARNESS if FORK else os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.exe")
+if FORK:   # el arnés vuelca el TSV con los datos que leyó el fork
+    os.makedirs(os.path.dirname(TSV), exist_ok=True)
+    subprocess.run(["dotnet", HARNESS, "water-dump", GAME, "--tsv", TSV], capture_output=True, text=True, encoding="utf-8", errors="replace")
 fallos = 0
 
 
@@ -133,7 +144,7 @@ for y in range(-2990, 3000, 20):
             lax += 1
 print(f"cobertura cada 20 m: {est}..{lax} de {total} puntos (estricto..con bordes)")
 if os.path.exists(TOOL):
-    r = subprocess.run([TOOL, "water-dump", GAME], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run((["dotnet", TOOL] if FORK else [TOOL]) + ["water-dump", GAME], capture_output=True, text=True, encoding="utf-8", errors="replace")
     linea = next((l for l in r.stdout.splitlines() if "con agua (a z" in l), "")
     print(linea.strip())
     try:

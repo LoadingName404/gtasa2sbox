@@ -7,6 +7,11 @@ toca: [sbox/gtasa_mount/Code/Water/, src/GtaSaFormats/Formats/Data/WaterDat.cs]
 > **ALTO:** esta tarea es para **Sonnet** con esfuerzo **high**. Si tu modelo no es Sonnet, no la ejecutes: díselo
 > al usuario y espera (regla en `tareas/README.md`).
 
+> **Código de s&box:** el motor es código abierto y está en `C:\Users\wilia\proyectos\sbox-public` (solo lectura).
+> Si necesitas saber cómo funciona algo del motor (Borealis, shaders, escenas, mounts, red), consúltalo ahí en vez de
+> adivinar. Antes, `git pull --ff-only`. Es un checkout parcial: lee con `git show HEAD:ruta` y busca con
+> `git grep -n patrón HEAD -- 'engine/*.cs'`.
+
 # Tarea 02h: agua
 
 ## Qué hacer

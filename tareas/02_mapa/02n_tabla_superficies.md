@@ -10,6 +10,11 @@ toca: [sbox/gtasa_mount/Code/Collision/SurfaceMap.cs]
 > **ALTO:** esta tarea la ejecuta **Qwen** en local (ejecutor de la 01f), preparada y revisada por **Sonnet**. Si eres
 > otro modelo, no la ejecutes (regla en `tareas/README.md`).
 
+> **Código de s&box:** el motor es código abierto y está en `C:\Users\wilia\proyectos\sbox-public` (solo lectura).
+> Si necesitas saber cómo funciona algo del motor (Borealis, shaders, escenas, mounts, red), consúltalo ahí en vez de
+> adivinar. Antes, `git pull --ff-only`. Es un checkout parcial: lee con `git show HEAD:ruta` y busca con
+> `git grep -n patrón HEAD -- 'engine/*.cs'`.
+
 # Tarea 02n: tabla superficies del juego → surfaces de s&box
 
 Escribe **un solo archivo**: `sbox/gtasa_mount/Code/Collision/SurfaceMap.cs`, copiando la plantilla de abajo. Una

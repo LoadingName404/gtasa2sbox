@@ -7,6 +7,11 @@ toca: [references/, tools/, _scripts/clone_all.sh, docs/referencias.md]
 > **ALTO:** esta tarea es para **Sonnet** con esfuerzo **low**. Si tu modelo no es Sonnet, no la ejecutes: díselo
 > al usuario y espera (regla en `tareas/README.md`).
 
+> **Código de s&box:** el motor es código abierto y está en `C:\Users\wilia\proyectos\sbox-public` (solo lectura).
+> Si necesitas saber cómo funciona algo del motor (Borealis, shaders, escenas, mounts, red), consúltalo ahí en vez de
+> adivinar. Antes, `git pull --ff-only`. Es un checkout parcial: lee con `git show HEAD:ruta` y busca con
+> `git grep -n patrón HEAD -- 'engine/*.cs'`.
+
 # Tarea 01a: referencias y herramientas de la comunidad
 
 ## Qué hacer

@@ -82,9 +82,11 @@ y queda empujada; al alejarse 200 m y volver, todo como nuevo.
 - Tras soltar o destrozar en un choque, s&box ya resolvió el choque contra un objeto quieto: se devuelve la velocidad normal
   al otro como un choque 1D con la masa de object.dat.
 - Explosiones de Sandbox: sin "distancia visible" ni radio del juego; se usan los de granada/coche (300, 9 m).
-- Golpes cuerpo a cuerpo con el daño de Sandbox (no el del arma del juego). Moto = un componente con "Bike"/"Motorcycle".
+- Golpes cuerpo a cuerpo: desde la 04e el daño de Sandbox (escala de 100 de vida) cuenta como el golpe del juego y se multiplica por 10
+  como en `FightHitObj` (no el de `melee.dat`): ver [vida_objetos.md](vida_objetos.md). Moto = un componente con "Bike"/"Motorcycle".
 - Efectos: prefabs del motor en vez de `effects.fxp` (sin lector todavía); sin humo ni chispas de los pedazos al tocar el
   suelo; los pedazos desaparecen de golpe en vez de desvanecerse; destrozado por caras con más de 128 triángulos, se juntan.
 - Vidrios (`CGlass`), puertas batientes/con llave, objetos colgantes y bolas de pool: sin portar (respuestas especiales).
 - Farolas caídas que dejan pasar a peatones y vehículos (`bIsLampPost` con up.z < 0,66): sin portar.
-- Red: cada cliente simula sus objetos del mapa (el mundo del streamer es local); ver BITACORA.
+- Red: cada cliente simula sus objetos del mapa (el mundo del streamer es local); desde la 04e los **golpes** viajan (`ObjectNet`) y
+  todos ven la misma rotura; las posiciones de lo suelto no. Ver [vida_objetos.md](vida_objetos.md) y BITACORA.

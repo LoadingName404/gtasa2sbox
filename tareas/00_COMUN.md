@@ -17,6 +17,7 @@ armas y objetos como entidades del menú de Sandbox. **No es un modo de juego** 
 | `E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas` | **Instalación principal** (Steam, AppID 12120, build 459558). Fuente de datos. **No se modifica.** |
 | `E:\Program Files (x86)\Rockstar Games\Grand Theft Auto San Andreas` | Copia con mods (modloader, CLEO) y un `gta_sa.exe` de 14 383 616 bytes (probable 1.0 US, verificar) + `gta_sa.pdb`. Útil para Ghidra. **No se modifica.** |
 | `C:\Program Files (x86)\Steam\steamapps\common\sbox` | s&box. Los mounts locales van en `mounts\` (junction). |
+| `C:\Users\wilia\proyectos\sbox-public` | Código fuente de s&box (motor, Borealis, editor). **Referencia; no se modifica.** Consultarlo en vez de adivinar: `git pull --ff-only`, y como es checkout parcial, `git show HEAD:ruta` / `git grep -n patrón HEAD`. |
 | `C:\Users\wilia\proyectos\nfsc2sbox` | Mount de NFS Carbon ya funcionando. **Referencia; no se modifica.** |
 | `C:\Users\wilia\proyectos\nfsmw2s&box` | Port de NFS MW. **Referencia; no se modifica.** |
 | `references/`, `tools/`, `research/` | Repos y herramientas de la comunidad (sin versionar). **No se modifican.** |

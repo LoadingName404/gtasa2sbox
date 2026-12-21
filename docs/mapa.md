@@ -230,6 +230,76 @@ que ir por donde no se pasó; `mundo_recorrido.py --hasta x,y`). Los cuadros de 
 todos coinciden con una recolección gen0 (el editor asigna ~8 MB/s solo; el streamer, ~300 B por cuadro) o con la captura del
 script (el primero de cada tramo). El cliente se midió con `mundo_recorrido.py --cliente` (`sbox-cli --game facepunch.sandbox`).
 
+## Tarea 04a: fundido LOD ↔ detalle (en el fork)
+
+### Cómo lo hace el juego (1.0 US; gta-reversed y Ghidra)
+
+- **El alfa es del modelo, no de la entidad:** `CBaseModelInfo::m_nAlpha` (byte en +0x0C), compartido por todas sus
+  instancias. No hay `m_nAlpha` en `CEntity`; la entidad solo tiene `m_bDistanceFade` ("dibujarme con alfa").
+- **Al cargar** (`CStreaming::ConvertBufferToObject`, 0x40C6B0; la escritura está en 0x40CAFA): si el modelo es atómico
+  (objs, tobj: `AsAtomicModelInfoPtr()` no nulo), `m_nAlpha = (flags & 0x24) ? 255 : 0`, con 0x24 =
+  `STREAMING_LOADING_SCENE | STREAMING_MISSION_REQUIRED` (Ghidra; gta-reversed lo copia como `-(... != 0)` y no lo entiende).
+  Lo que carga `LoadScene` detrás de la pantalla de carga aparece entero; lo que se carga jugando, desde 0. Los clump (anim)
+  no se tocan: su store empieza en cero (`CBaseModelInfo::Init`, 0x4C4B10, no escribe +0x0C), así que se funden una vez por
+  sesión.
+- **Cuánto sube:** `CEntity::PreRender` (0x535FA0) llama `CBaseModelInfo::IncreaseAlpha` (0x532900) una vez por modelo y
+  cuadro (`bHasBeenPreRendered`, que `AddEntityToRenderList` 0x5534B0 borra) para todo lo de las listas de dibujo y de
+  fundido: `a < 0xEF ? a + 0x10 : 0xFF`. De 0 a 255 son **16 cuadros**. Cuenta cuadros, no tiempo: con el limitador del
+  juego (activado por defecto, `RsGlobal.frameLimit = 30` en `RsInitialize` 0x619600) dura **16/30 = 0,53 s**.
+- **Qué se funde:** solo el detalle. `SetupMapEntityVisibility` (0x553F60), rama visible: `m_bDistanceFade = (m_nAlpha != 255)` y
+  `GetLod()->AddLodChildrenRendered()` **solo con alfa 255**. Mientras el detalle se funde, su LOD no se entera de que tiene un
+  hijo dibujado y se sigue dibujando **opaco** debajo; el cuadro después de llegar a 255 el LOD se apaga de golpe (ya está
+  tapado). `SetupBigBuildingVisibility` (0x554650) hace lo mismo con el LOD de un LOD. `ProcessLodRenderLists` (0x553770): un
+  hijo con alfa < 255 cuyo LOD se mostraba como super-LOD le reinicia el contador (el LOD sigue), y un LOD con alfa ≠ 255 se
+  marca `m_bDistanceFade` (los LOD también se funden al cargarse, sobre el cielo).
+- **Borde de la distancia de dibujo:** entre el radio y el radio + 20 (o `dist/15 + 10` sin LOD si pasa de 150), rama de la banda:
+  `m_bDistanceFade = true` y sin `AddLodChildrenRendered`: el detalle se desvanece sobre su LOD a medida que uno se aleja.
+- **Fuera de pantalla u ocluido** (rama culled): si nadie pre-renderizó el modelo ese cuadro, `m_nAlpha = 255`. Lo que se carga
+  sin verse no se funde.
+- **Dibujo:** `AddEntityToRenderList` manda las de `m_bDistanceFade` a la lista ordenada de fundido
+  (`CVisibilityPlugins::InsertEntityIntoSortedList`, 0x734570), que `RenderFadingInEntities` (0x5531E0) dibuja **después de lo
+  opaco, de atrás hacia adelante**. `RenderEntity` (0x732B40) pone el alpha ref en 0 y usa `CalculateFadingAtomicAlpha` (0x732500):
+  `alfa = m_nAlpha · min( (radio + 20 − d) / fading, 1 )`; `RenderAtomicWithAlpha` (0x732480) baja el alfa de cada material a
+  `min( su alfa, alfa )` y fuerza `rpGEOMETRYMODULATEMATERIALCOLOR`. La profundidad se prueba contra lo opaco ya dibujado (el
+  LOD) y se escribe (salvo `bDontWriteZBuffer`).
+- III y VC (re3/reVC): la misma idea con `CSimpleModelInfo::m_alpha` e `IncreaseAlpha` +16.
+
+### En el fork (`renderware-gtasa`, sin commit)
+
+- `GTA/Game/Streaming/ModelAlphas.cs` (nuevo, sin motor): `m_nAlpha` por id, `ModelLoaded( def, loadingScene )`, `Increase`.
+- `WorldScanner`: `m_bDistanceFade` por instancia, las ramas de arriba, `CalculateFadingAtomicAlpha`, `PreRender( segundos )`
+  (sube el alfa de cada modelo dibujado y calcula `DrawAlpha( i )`), `Fading` (cuántas se dibujan < 255) y `Fade` (apagado =
+  el cambio instantáneo de la 02k, para comparar).
+- `WorldStreamer`: `FadeModels`, un `ModelAlphas` compartido por las áreas, `LoadScene` y el cambio de área cargan a 255, y el
+  alfa va al `ModelRenderer.Tint`.
+- **Borealis ya trae el fundido por instancia:** un objeto opaco con `Tint.a < 1` pasa a la lista *Faded*
+  (`MeshRenderFeature.ListsFor`: `faded = obj.Tint.a < 1`) y se dibuja con `D_OPAQUE_FADE`: tramado por ruido azul en la capa
+  opaca y en la prepasada (`SurfaceFadeDither` → `OpaqueFadeDepth`, `surface_passes.slangh`), según `SurfaceOutput.Opacity`; con
+  MSAA, *alpha to coverage*. No hay que ordenar ni pasar por la capa translúcida (03h). `renderware.shader` pone en `Opacity`
+  el alfa del fundido (`i.VertexTint.a`) para lo opaco, y lo que mezcla de por sí lo escala por `min( a, f ) / a` (los colores de
+  vértice ya llevan el alfa del material) con alpha ref 0 mientras se funde.
+- Arnés: `ForkHarness world-stream [--fps n] [--sin-fundido]` mide entradas (cuadros hasta 255), instancias fundiéndose y
+  semihuecos (detalle < 255 con su LOD apagado). Cliente o editor: `_scripts/sbox/fork_fundido_capturas.py` (duración real,
+  capturas en cámara lenta; `--recorrido` a 30 m/s; `--sin-fundido` para comparar). `fork_recorrido.py --sin-fundido` en el editor.
+
+### Medidas (2026-12-17)
+
+| | Con fundido | Sin fundido (`FadeModels` apagado) |
+|---|---|---|
+| Arnés, Grove → Downtown, menú 1,8, 5 objetos/cuadro, 7 y 30 m/s | 0 huecos, 0 semihuecos; entradas en 30–31 cuadros a 60 fps (16 pasos); ~150 fundiéndose por cuadro; LOD siempre opaco debajo | 0 huecos |
+| Cliente, teletransporte a Market, 8 s | entradas en **0,47 / 0,50 / 0,54 s** del juego (mín./mediana/máx.; SA 0,533); 0 semihuecos; cuadro 13,4 ms (p95 36), GPU 2,8 ms | huecos máx. 132 en 289 cuadros **igual que con fundido** (son de la zona sin cargar); cuadro 13,4 (p95 39), GPU 2,9 |
+| Cliente, recorrido a 30 m/s, 5 tramos | 0 huecos, 0 semihuecos; cuadro 13,3 ms de mediana en todos (p99 18–37); GPU 2,9–3,0; ~180 fundiéndose | 0 huecos; 13,3 ms (p99 16–32); GPU 2,9–3,0 |
+
+Capturas seguidas del cruce LOD → detalle en cámara lenta (`TimeScale` 0,02) en `extracted/capturas/04a_cliente/` (y
+`04a_cliente_sin_fundido/` para comparar): en `cruce_01` solo los LOD, en `cruce_02`–`19` el detalle tramado sobre el LOD,
+en `cruce_21` el detalle opaco.
+
+APROXIMACIONES (marcadas `APPROXIMATION:` en el código): tramado en vez de mezcla (el juego mezcla el modelo entero); los 16 pasos
+van con un reloj de 30 Hz en vez de por cuadro (la misma duración que el juego con su limitador, a cualquier FPS); sin la rama
+culled (no hay `GetIsOnScreen`: lo cargado detrás de la cámara se funde sin verse); los materiales recortados (las plantas, que no
+son del streaming) no se funden; `tobj` sin el modelo de la otra hora; un detalle cuyo LOD aún no tiene objeto se dibuja a 255
+(regla sin huecos de la 02k).
+
 ## El mapa en el mount (`World/GtaMap.cs`)
 
 `GtaMap.Get()` / `LoadAsync()`: `MapData` leído con `MountGameFiles` (`IGameFiles` sobre el `BaseFileSystem` del mount:

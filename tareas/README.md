@@ -11,6 +11,7 @@ chat nuevo: *"lee tareas/02_mapa/02a_txd.md y empieza"*. Todas dependen de [00_C
 | [01_preparacion/](01_preparacion/README.md) | Cimientos: referencias, mount visible, lector IMG, Ghidra, prueba de humo, Qwen | En curso (01a hecha en lo esencial) |
 | [02_mapa/](02_mapa/README.md) | **Primer hito:** San Andreas jugable y en buen estado, sin IA ni vehículos | Planificada |
 | [03_renderware/](03_renderware/README.md) | Fusión con la rama `renderware` de Facepunch/sbox-mounts (mount oficial de III/VC/SA a medio hacer) y PR a Facepunch | Planificada (primero: el usuario crea el fork) |
+| [04_fidelidad/](04_fidelidad/README.md) | Mejoras que no estaban en ningún mount: fundido de LOD como SA, gráficos de PS2 (SkyGfx), luces lejanas (Project2DFX), colisión y caídas en multijugador, vida de los objetos (en el fork) | Planificada |
 
 Categorías futuras (se crean cuando termine el mapa): vehículos, peds y animación, armas y objetos, sonido. Todo
 como entidades del menú de Sandbox: el proyecto es solo un mount, no un modo de juego (ver `PLAN.md`).
@@ -27,6 +28,10 @@ toca: [src/GtaSaFormats/Formats/Txd/, sbox/gtasa_mount/Code/Textures/]
 ---
 > **ALTO:** esta tarea es para **Opus** con esfuerzo **high**. Si tu modelo no es Opus, no la ejecutes: díselo al
 > usuario y espera.
+
+> **Código de s&box:** el motor es código abierto y está en `C:\Users\wilia\proyectos\sbox-public` (solo lectura).
+> Si necesitas saber cómo funciona algo del motor, consúltalo ahí en vez de adivinar (`git pull --ff-only`;
+> checkout parcial: `git show HEAD:ruta`, `git grep -n patrón HEAD`).
 ```
 
 ### Regla de modelo (la cumple cada chat, sin excepción)

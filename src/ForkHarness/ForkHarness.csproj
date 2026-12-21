@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+		Arnés de la tarea 03b/03c: compila los lectores de la rama renderware (fork de Facepunch/sbox-mounts) desde el
+		clon local, SIN copiarlos a este repo (no tienen licencia), y los corre al lado de los nuestros sobre la
+		instalación. Solo compila si existe el clon ($(ForkRoot)) y s&box ($(SboxManaged)).
+		dotnet build -c Release src/ForkHarness && dotnet src/ForkHarness/bin/Release/net11.0/ForkHarness.dll <comando> (ver Program.cs)
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net11.0</TargetFramework>
+		<LangVersion>preview</LangVersion>
+		<Nullable>disable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<RootNamespace>ForkHarness</RootNamespace>
+		<NoWarn>$(NoWarn);CS1591;CS8981;CS0436</NoWarn>
+		<ForkRoot Condition="'$(ForkRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\sbox-mounts\RenderWare\Code\</ForkRoot>
+		<SboxManaged Condition="'$(SboxManaged)' == ''">C:\Program Files (x86)\Steam\steamapps\common\sbox\bin\managed\</SboxManaged>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Lectores del fork, enlazados (no copiados) -->
+		<Compile Include="$(ForkRoot)Assembly.cs" Link="Fork\Assembly.cs" />
+		<Compile Include="$(ForkRoot)BinaryReaderExtensions.cs" Link="Fork\BinaryReaderExtensions.cs" />
+		<Compile Include="$(ForkRoot)RenderWare\Formats\*.cs" Link="Fork\RenderWare\%(Filename).cs" />
+		<Compile Include="$(ForkRoot)GTA\Formats\*.cs" Link="Fork\GTA\%(Filename).cs" />
+		<!-- 03d: el port del streaming del juego (sin dependencias del motor salvo los tipos matemáticos) -->
+		<Compile Include="$(ForkRoot)GTA\Game\Streaming\*.cs" Link="Fork\GTA\Game\Streaming\%(Filename).cs" />
+		<!-- 03e: el port de la hora, el clima, el timecyc y el cielo (sin dependencias del motor) -->
+		<Compile Include="$(ForkRoot)GTA\Game\Weather\*.cs" Link="Fork\GTA\Game\Weather\%(Filename).cs" />
+		<!-- 03f (PR 6): el port de CWaterLevel y la geometría del agua -->
+		<Compile Include="$(ForkRoot)GTA\Game\Water\*.cs" Link="Fork\GTA\Game\Water\%(Filename).cs" />
+		<!-- 03f (PR 7): la lógica de las luces 2DFX y el pool de coronas -->
+		<Compile Include="$(ForkRoot)GTA\Game\Effects\*.cs" Link="Fork\GTA\Game\Effects\%(Filename).cs" />
+		<!-- 03f (PR 8): las entradas/salidas (enex) de los interiores -->
+		<Compile Include="$(ForkRoot)GTA\Game\Interiors\*.cs" Link="Fork\GTA\Game\Interiors\%(Filename).cs" />
+		<!-- 03f (PR 9): el campo de plantas y los objetos procedurales -->
+		<Compile Include="$(ForkRoot)GTA\Game\Plants\*.cs" Link="Fork\GTA\Game\Plants\%(Filename).cs" />
+		<!-- 03f (PR 10): las reglas de los objetos dinámicos y rompibles (y GameUnits, que usan) -->
+		<Compile Include="$(ForkRoot)GTA\Game\Objects\*.cs" Link="Fork\GTA\Game\Objects\%(Filename).cs" />
+		<Compile Include="$(ForkRoot)GTA\GameUnits.cs" Link="Fork\GTA\GameUnits.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Reference Include="$(SboxManaged)Sandbox.System.dll" />
+		<Reference Include="$(SboxManaged)Sandbox.Engine.dll" />
+		<!-- desde la build 26.12.17 ImageFormat y otros tipos de imagen viven aquí -->
+		<Reference Include="$(SboxManaged)Sandbox.Graphics.dll" />
+		<Reference Include="$(SboxManaged)Sandbox.Filesystem.dll" />
+		<Reference Include="$(SboxManaged)Sandbox.Mounting.dll" />
+		<Reference Include="$(SboxManaged)Sandbox.Reflection.dll" />
+		<ProjectReference Include="..\GtaSaFormats\GtaSaFormats.csproj" />
+	</ItemGroup>
+
+</Project>

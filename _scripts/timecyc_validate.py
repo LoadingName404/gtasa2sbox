@@ -13,6 +13,14 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 GAME = next((a for a in sys.argv[1:] if not a.startswith("--") and not a.endswith(".dat")),
             r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas")
 NAME = sys.argv[sys.argv.index("--archivo") + 1] if "--archivo" in sys.argv else "timecyc.dat"
@@ -50,13 +58,13 @@ def main():
     path = os.path.join(GAME, "data", NAME)
     out = os.path.join(ROOT, "extracted", "timecyc")
     os.makedirs(out, exist_ok=True)
-    tsv = os.path.join(out, NAME + ".tool.tsv")
+    tsv = os.path.join(out, NAME + (".fork.tsv" if FORK else ".tool.tsv"))
     tool = os.path.join(ROOT, "src", "GtaSaTool")
-    r = subprocess.run(["dotnet", "run", "--project", tool, "-c", "Release", "--", "timecyc-dump", GAME,
-                        "--archivo", NAME, "--tsv", tsv], capture_output=True, text=True, encoding="utf-8")
+    cmd = ["dotnet", HARNESS] if FORK else ["dotnet", "run", "--project", tool, "-c", "Release", "--"]
+    r = subprocess.run(cmd + ["timecyc-dump", GAME, "--archivo", NAME, "--tsv", tsv], capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         print(r.stdout, r.stderr)
-        raise SystemExit("GtaSaTool falló")
+        raise SystemExit("la herramienta falló")
     print(r.stdout)
 
     crt_rows = scan_file(path)

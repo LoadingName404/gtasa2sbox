@@ -21,9 +21,9 @@ def list_editors():
 class Mcp:
     """Si ya hay un editor abierto con ese proyecto, `--project` se conecta a ese en vez de abrir otro."""
 
-    def __init__(self, args, log):
+    def __init__(self, args, log, request_timeout=600):
         self.log = log
-        self.p = subprocess.Popen([CLI, *args, "--startup-timeout", "600", "--request-timeout", "600",
+        self.p = subprocess.Popen([CLI, *args, "--startup-timeout", "600", "--request-timeout", str(request_timeout),
                                    "--idle-timeout", "3600"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=log, text=True, encoding="utf-8")
         self.n = 0

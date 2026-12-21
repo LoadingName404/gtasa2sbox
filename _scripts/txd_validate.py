@@ -3,9 +3,17 @@ Uso: python -I _scripts/txd_validate.py [N_TXD_por_formato]
 Compara el MD5 del RGBA de cada mip de una muestra de TXD (todos los formatos distintos que hay en la instalación)."""
 import hashlib, subprocess, sys, os, struct
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 sys.path.insert(0, os.path.join(ROOT, "references", "formats", "DragonFF"))
 from gtaLib import txd as dtxd
-TOOL = os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
+TOOL = HARNESS if FORK else os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
 GAME = r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas"
 PER = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 

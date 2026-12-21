@@ -75,3 +75,71 @@ hace en el píxel. Streams no estándar (`TEXCOORD4` con `Semantic( None )`) lle
   nfsc2sbox). Aquí lo que el juego mezcla va con mezcla (F_TRANSLUCENT), no con recorte.
 - En `run_csharp` (sbox-cli), `Game.ActiveScene` no es la escena del editor: usar
   `Editor.SceneEditorSession.Active.Scene` y `scene.Push()`.
+
+## Superficies Slang (la forma de los mounts de Facepunch; fork `RenderWare`, tarea 03j, 17-12-2026)
+
+Con la build 26.12.17 los shaders VFX legacy compilan con cabecera de recurso 9 y el motor espera la 12: tardan ~5 min y
+el mapa no carga. Facepunch pasó los shaders de sus mounts a **superficies** (Quake `f130828b`, Source 1 `30ec3f3a`,
+UE2 y NS2 `ee5c23d4`). El fork usa esa forma en `renderware.shader`, `renderware_world.shader` y `renderware_water.shader`;
+el cielo (`renderware_sky.shader`) quedó como módulo autónomo, como `core/shaders/sky.shader`.
+
+```slang
+import sbox.surface.v1;
+struct RenderwareModel : ISurface
+{
+	struct Varyings { float4 Day : COLOR0; float4 Night : TEXCOORD4; }; // semántica = stream de la malla (con skinning)
+	[Features( FeatureSet.None ), Stream( Stream.Color )] …;
+	[Srgb( false ), Opacity] Texture2D Color;        // C#: material.Set( "Color", tex )
+	[Feature] bool GtaBuilding;                       // C#: SetFeature( "F_GTA_BUILDING", 1 )
+	float GtaSurfAmbient = 1;                         // C#: Set( "g_flGtaSurfAmbient", x ) (float4 g_v…, int g_n…)
+	[Attribute( "GtaDNBalance" )] float DNBalance;   // atributo de escena (Scene.RenderAttributes)
+	void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o ) { … }  // obligatorio: albedo, opacidad
+	float4 Shade<L : ISurfaceLighting>( … ) { … }    // opcional: luz propia (lighting.LightMaterial, lighting.Fog)
+};
+```
+
+- **Nombres:** `[Feature] bool NombreX` → `F_NOMBRE_X`; un campo `float X` → `g_flX` (`float4` `g_vX`, `int` `g_nX`).
+- **Estado de render por material**, como features: `[Feature, Blend( BlendMode.Alpha )] bool Translucent`
+  (`F_TRANSLUCENT`), `[Feature, Blend( BlendMode.Additive )] bool AdditiveBlend`, `[Feature, DepthWrite] bool WriteDepth = true`
+  (`F_WRITE_DEPTH 0` = NoZBufferWrite), `[Feature, TwoSided] bool RenderBackfaces` (`F_RENDER_BACKFACES`), `[Feature, AlphaTest]`.
+  Lo que mezcla va a la capa translúcida sin prepasada; por defecto sin escribir profundidad salvo `DepthWrite`. La normal de
+  las caras traseras se gira sola.
+- Las features de superficie son **especializaciones por material**, compiladas aparte (no combos combinatorios): el
+  `renderware.shader_c` pasó de 25,5 MB a 4,8 MB.
+- **Compilar sin editor:** desde la raíz de s&box, `bin/managed/ShaderCompiler.exe -slang -assets <carpeta que contiene shaders/>`
+  escribe el `.shader_c` al lado (desde `bin/managed` falla con "No Slang surface library"). Los cuatro del fork: 28-45 s.
+  El convertidor del editor ("Upgrade to Slang", `Editor.ShaderUpgrade`) da un módulo autónomo, no una superficie, y deja
+  `nombre.shader.legacy`: no se usó.
+- **Cargadores de recursos con la 26.12.17:** un `Model.Load` síncrono llama al `LoadAsync` del cargador desde el hilo
+  principal y lo espera bloqueándolo: un `LoadAsync` que va a un hilo de trabajo y vuelve con `await GameTask.MainThread()`
+  se queda colgado. El `ModelLoader` del fork ahora sólo implementa `Load` y ofrece `ModelLoader.LoadAsync( mount, path )`
+  (prepara en un hilo de trabajo y construye en el principal), como `Source1.ModelLoader` de Facepunch.
+- **Componentes que crean disparadores al cargar la escena:** 311 `BoxCollider` disparadores con `WaterVolume` creados en
+  `OnEnabled` mientras se cargaba la escena colgaron la carga en el cliente (CPU ocupada, sin primer fotograma; también con
+  `Game.ChangeSceneAsync`); creados en el primer `OnUpdate` funcionan. `WaterSurface` los crea ahí. `WaterVolume` en sí
+  (`sbox-public`, `Scene/Components/Game/WaterVolume.cs`) sólo trabaja en `OnFixedUpdate`: la causa está en el motor al
+  montar esos disparadores con la escena a medio cargar; no se aisló más.
+- **Aviso del editor "X compiled, but doesn't load here: Resource header version 9, expected 12":** sale de
+  `BorealisVulkanRenderBackend.ShaderCompiled` cuando el editor, al arrancar, compila un `.shader` desfasado y trata de
+  reemplazarlo en memoria. No impide que el `.shader_c` del disco se cargue (los cuatro "loaded" en el editor y en el cliente);
+  con los `.shader_c` al día no aparece.
+- **Ganchos de luz (04f, 20-12-2026):** además de `Evaluate` y `Shade`, una superficie puede tener
+  `float3 Light( SurfaceOutput o, SurfaceInput<V> i, LightSample light )` (una vez por luz del motor; lo que devuelve se suma
+  como emisión), `SunLight` y `Composite`. **El compilador rechaza `Shade` junto con cualquiera de ellos**: un shader que
+  necesita los dos (luz propia y luces del motor) va en otra superficie (por eso `renderware_building.shader` está aparte de
+  `renderware.shader`). `LightSample` trae `Direction` (hacia la luz), `Color`, `Attenuation`, `Visibility` y `Sun`; no trae la
+  posición ni el tipo de luz. `SurfaceOutput` tiene `DiffuseScale`/`SpecularScale` (0 apaga la luz del motor de la superficie),
+  `Specular`, `ScreenReflections`, `Coverage` (descarta bajo 0,5 aunque la opacidad sea de mezcla) y `Emission`.
+- **Atributos de escena en superficies:** `[Attribute( "X" )]` no admite arreglos (se declaran `GtaMapLight0..7` uno por uno)
+  y **un atributo que nadie fijó lee 0**: el valor por defecto del campo no se usa. Un multiplicador que se olvida fijar apaga
+  la luz (pasó con `GtaObjectLightScale` en la 03j); conviene que el 0 sea el valor inofensivo (`GtaDynamicLightsOff`, no
+  `…On`).
+- **Respuesta de la luz del motor (calibrado en la 04f):** el difuso es `albedo × color × N·L` en lineal, **sin 1/π**, más algo
+  de especular según el material; una `AmbientLight` suma `albedo × color`. Una `PointLight` cae como
+  `saturate( 1/(a d²) − 1/(a R²) )` con `a = Attenuation / 10000`: para "entera hasta R/2 y 0 en R", `Attenuation = 30000 / R²`.
+- **Desmontar y volver a montar sin cerrar el editor** (materiales hechos con un layout viejo del shader: aviso "ConvertedMaterial
+  was generated for another layout"): el comando `unmount` está protegido; por reflexión,
+  `typeof(Sandbox.Mounting.Directory).GetMethod("SetMountState", NonPublic | Static).Invoke(null, new object[] { "gtasa", false, false })`
+  y volver a abrir la escena (`fork_iluminacion.py --remontar`).
+- **Código fuente del motor:** `C:\Users\wilia\proyectos\sbox-public` (abierto; checkout parcial: leer con
+  `git show HEAD:ruta` o `git grep … HEAD`; `git pull --ff-only` antes de buscar).

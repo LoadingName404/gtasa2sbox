@@ -7,6 +7,11 @@ toca: [docs/fusion_renderware.md, tareas/03_renderware/ (ajustar 03c–03g)]
 > **ALTO:** esta tarea es para **Opus** con esfuerzo **high**. Si tu modelo no es Opus, no la ejecutes: díselo
 > al usuario y espera (regla en `tareas/README.md`).
 
+> **Código de s&box:** el motor es código abierto y está en `C:\Users\wilia\proyectos\sbox-public` (solo lectura).
+> Si necesitas saber cómo funciona algo del motor (Borealis, shaders, escenas, mounts, red), consúltalo ahí en vez de
+> adivinar. Antes, `git pull --ff-only`. Es un checkout parcial: lee con `git show HEAD:ruta` y busca con
+> `git grep -n patrón HEAD -- 'engine/*.cs'`.
+
 # Tarea 03b: comparación sistema por sistema y diseño de la fusión
 
 Lee antes `tareas/03_renderware/README.md`. Esta tarea **no escribe código del mount**: decide y documenta.
@@ -49,7 +54,10 @@ Lee antes `tareas/03_renderware/README.md`. Esta tarea **no escribe código del 
 - Las decisiones importantes van también a `PLAN.md`.
 
 ## Estado
-- [ ] Lectores comparados sobre toda la instalación
-- [ ] Mundo medido y diseño decidido
-- [ ] III/VC revisado por sistema
-- [ ] 03c–03g reescritas
+- [x] Lectores comparados sobre toda la instalación (`src/ForkHarness`, salidas en `extracted/03b/`): en SA leen lo mismo;
+  se quedan los suyos ampliados con lo nuestro
+- [~] Mundo medido y diseño decidido: diseño decidido (SA con nuestro streaming, III/VC con sus celdas). De su mundo hay
+  carga (~68 s), objetos y el fallo al recargar (fuga + texturas agotadas); **falta el tiempo de cuadro** en el recorrido.
+  Correr `_scripts/sbox/fork_recorrido.py` con el editor recién abierto (lo retoma la 03d, PR 3)
+- [x] III/VC revisado por sistema (re3/reVC)
+- [x] 03c–03g reescritas (10 PRs)

@@ -16,6 +16,14 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 GAME = next((a for a in sys.argv[1:] if not a.startswith("--")),
             r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas")
 
@@ -112,13 +120,13 @@ def initialise(names):
 def main():
     out = os.path.join(ROOT, "extracted", "objects")
     os.makedirs(out, exist_ok=True)
-    tsv = os.path.join(out, "object.dat.tool.tsv")
+    tsv = os.path.join(out, "object.dat.fork.tsv" if FORK else "object.dat.tool.tsv")
     tool = os.path.join(ROOT, "src", "GtaSaTool")
-    r = subprocess.run(["dotnet", "run", "--project", tool, "-c", "Release", "--", "objects", GAME, "--tsv", tsv],
-                       capture_output=True, text=True, encoding="utf-8")
+    cmd = ["dotnet", HARNESS] if FORK else ["dotnet", "run", "--project", tool, "-c", "Release", "--"]
+    r = subprocess.run(cmd + ["objects", GAME, "--tsv", tsv], capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         print(r.stdout, r.stderr)
-        raise SystemExit("GtaSaTool falló")
+        raise SystemExit("la herramienta falló")
     with open(tsv, encoding="utf-8") as f:
         header = f.readline().rstrip("\n").split("\t")
         tool_rows = [dict(zip(header, l.rstrip("\n").split("\t"))) for l in f]

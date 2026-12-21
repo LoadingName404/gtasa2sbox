@@ -7,6 +7,11 @@ toca: [C:\Users\wilia\proyectos\sbox-mounts (clon del fork), docs/fusion_renderw
 > **ALTO:** esta tarea es para **Sonnet** con esfuerzo **medium**. Si tu modelo no es Sonnet, no la ejecutes: díselo
 > al usuario y espera (regla en `tareas/README.md`).
 
+> **Código de s&box:** el motor es código abierto y está en `C:\Users\wilia\proyectos\sbox-public` (solo lectura).
+> Si necesitas saber cómo funciona algo del motor (Borealis, shaders, escenas, mounts, red), consúltalo ahí en vez de
+> adivinar. Antes, `git pull --ff-only`. Es un checkout parcial: lee con `git show HEAD:ruta` y busca con
+> `git grep -n patrón HEAD -- 'engine/*.cs'`.
+
 # Tarea 03a: fork, rama al día y entorno de prueba
 
 Lee antes `tareas/03_renderware/README.md` (reglas de la categoría).
@@ -50,8 +55,11 @@ Lee antes `tareas/03_renderware/README.md` (reglas de la categoría).
   qué no).
 
 ## Estado
-- [ ] Fork clonado, rama creada
-- [ ] Al día con `upstream/main` (tipo `mount`)
-- [ ] Compila y monta
-- [ ] Probado por el usuario
-- [ ] Mensaje para Facepunch redactado
+- [x] Fork clonado, rama creada (`renderware-gtasa` desde `renderware`, fork de LoadingName404)
+- [x] Al día con `upstream/main` (tipo `mount`): merge de `origin/main` sin conflictos; el fork ya estaba al día, no hizo falta `upstream`
+- [x] Compila y monta (desde el editor, sin errores; shaders VFX legacy ignorados)
+- [x] Probado por el usuario (el mapa carga con `map mount://gtasa/world.scene`; diferencias en `docs/fusion_renderware.md`)
+- [x] Mensaje para Facepunch redactado (en `docs/fusion_renderware.md`; lo envía el usuario)
+
+Pendiente menor: medir tiempo de carga y memoria, comprobar peds/vehículos en el mapa y III/VC (sin instalar o sin probar).
+Ruta del mapa cambiada a `maps/sanandreas.scene` en el fork, sin probar.

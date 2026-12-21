@@ -7,6 +7,14 @@ material, con la salida de `GtaSaTool breakable-hash`.
 Uso:  python -I _scripts/breakable_validate.py      Salidas en extracted/objects/ (no se versionan)."""
 import hashlib, os, struct, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 sys.path.insert(0, os.path.join(ROOT, "references", "formats", "DragonFF"))
 from gtaLib import dff as ddff
 GAME = r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas"
@@ -30,13 +38,13 @@ def img_entries(img):
 def main():
     out = os.path.join(ROOT, "extracted", "objects")
     os.makedirs(out, exist_ok=True)
-    tsv = os.path.join(out, "breakable.tool.tsv")
-    r = subprocess.run(["dotnet", os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll"),
-                        "breakable-hash", GAME, "--tsv", tsv], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    tsv = os.path.join(out, "breakable.fork.tsv" if FORK else "breakable.tool.tsv")
+    tool = HARNESS if FORK else os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
+    r = subprocess.run(["dotnet", tool, "breakable-hash", GAME, "--tsv", tsv], capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(r.stdout.strip())
     if r.returncode != 0:
         print(r.stderr)
-        raise SystemExit("GtaSaTool falló")
+        raise SystemExit("la herramienta falló")
     with open(tsv, encoding="utf-8") as f:
         header = f.readline().rstrip("\n").split("\t")
         tool = {}

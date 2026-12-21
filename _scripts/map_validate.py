@@ -7,10 +7,18 @@ mezcla occl con tcyc). Diferencias esperadas y explicadas: los garajes sin nombr
 fila y en la herramienta como 'descartada'."""
 import hashlib, io, os, struct, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 sys.path.insert(0, os.path.join(ROOT, "references", "formats", "DragonFF"))
 from gtaLib.map import MapDataUtility as U
 from gtaLib.data import map_data
-TOOL = os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
+TOOL = HARNESS if FORK else os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
 GAME = r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas"
 S = map_data.data[map_data.game_version.SA]
 STRUCT, ALIAS = S["structures"], S["IPL_aliases"] if "IPL_aliases" in S else {}

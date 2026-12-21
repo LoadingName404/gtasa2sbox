@@ -5,9 +5,17 @@ nocturno, triángulos del Struct y triángulos del Bin Mesh (sin degenerados, ro
 material. Por archivo: frames (nombres), atómicos (frame/geometría) y 2DFX (cantidad y MD5 de posiciones)."""
 import hashlib, os, struct, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# --tool fork: valida los lectores de la rama renderware (src/ForkHarness) en vez de los de GtaSaFormats (GtaSaTool)
+FORK = False
+if "--tool" in sys.argv:
+    _i = sys.argv.index("--tool")
+    FORK = sys.argv[_i + 1].lower() == "fork"
+    del sys.argv[_i:_i + 2]
+HARNESS = os.path.join(ROOT, "src", "ForkHarness", "bin", "Release", "net11.0", "ForkHarness.dll")
 sys.path.insert(0, os.path.join(ROOT, "references", "formats", "DragonFF"))
 from gtaLib import dff as ddff
-TOOL = os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
+TOOL = HARNESS if FORK else os.path.join(ROOT, "src", "GtaSaTool", "bin", "Release", "net10.0", "GtaSaTool.dll")
 GAME = r"E:\SteamLibrary\steamapps\common\Grand Theft Auto San Andreas"
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 400
 IMGS = ("gta3.img", "gta_int.img", "player.img", "cutscene.img")
@@ -93,6 +101,7 @@ for img, name, off, sz in sample:
         if m is None: bad += 1; print("FALTA", name, key); continue
         labels = FIELDS["FILE" if key == "FILE" else "GEOM"]
         for lab, a, b in zip(labels, m, vals):
+            if FORK and lab == "tri struct": continue   # el fork no guarda los triángulos del Struct (arma los suyos del Bin Mesh)
             if a == b: ok += 1
             else:
                 bad += 1; diffs[lab] = diffs.get(lab, 0) + 1
